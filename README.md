@@ -17,6 +17,8 @@
 - **Works on any server.** The visuals are client-side, so they show on vanilla servers and Realms too.
 - **Light.** Built for 60 fps and above, even with a hundred TNT going off at once.
 
+Explosion look closely modelled on [Explosive Enhancement](https://github.com/Superkat32/Explosive-Enhancement) by Superkat32.
+
 <p align="center">
 <img src="https://raw.githubusercontent.com/ProfetGit/having-a-blast/main/docs/clips/boom.webp" alt="One TNT: every block takes flight" width="49%">
 <img src="https://raw.githubusercontent.com/ProfetGit/having-a-blast/main/docs/clips/repair.webp" alt="Blown up? It rebuilds itself" width="49%">
