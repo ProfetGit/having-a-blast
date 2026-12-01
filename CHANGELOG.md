@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.11 — 2026-12-01
+
+- Now also runs on Minecraft Java 26.1.2 (Fabric, Quilt, NeoForge and Forge).
+- New explosion look, **Smoke Halo**, now the default: a fiery burst, a rising ring of smoke and a dust shockwave across the ground. In the settings you can switch to **Classic** (the earlier cartoon fireball) or **Vanilla** (Minecraft's own cloud). Flying blocks, pops and repair work the same with all three.
+- Lit TNT now plays a cartoon fuse: it jumps, hops, rattles and gulps itself bigger, with a sparkler on top, until it bursts.
+- New settings screen with a live preview for every option. Open it with the copper golem button in the game menu, or from your mod list.
+- Fixed: the Forge and NeoForge files claimed to work on newer game versions than they were made for, and crashed at startup there. They now tell you which version they need.
+- Auto repair now works with **Explosion Overhaul: A new level of destruction**: the crater and the glass it shatters come back like any other blast damage.
+
 ## 0.2.10 — 2026-11-13
 
 - Now also runs on Minecraft Java 1.20.1 (Fabric, Quilt, NeoForge and Forge) and, on 1.21.1, with NeoForge and Forge as well as Fabric and Quilt. Nothing changes on the other versions.

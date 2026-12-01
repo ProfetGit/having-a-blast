@@ -18,6 +18,12 @@ public abstract class ServerLevelMixin {
         if (Repair.blocksSpawn((ServerLevel) (Object) this, entity)) cir.setReturnValue(false);
     }
 
+    @Inject(method = "sendBlockUpdated", at = @At("HEAD"))
+    private void havingablast$unseen(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState old,
+        net.minecraft.world.level.block.state.BlockState now, int flags, CallbackInfo ci) {
+        Repair.onBlockUpdated((ServerLevel) (Object) this, pos, old);
+    }
+
     @Inject(method = "levelEvent", at = @At("HEAD"))
     private void havingablast$countEvent(net.minecraft.world.entity.Entity source, int type, net.minecraft.core.BlockPos pos, int data, CallbackInfo ci) {
         if (io.github.profetgit.havingablast.dev.BlastCount.ACTIVE) io.github.profetgit.havingablast.dev.BlastCount.onEvent((ServerLevel) (Object) this, type, pos);

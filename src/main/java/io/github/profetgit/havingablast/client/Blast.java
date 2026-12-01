@@ -15,6 +15,10 @@ final class Blast {
     int lastCapture = -1;
     /** Render clock of the first frame that drew this blast; NaN until then. */
     float t0 = Float.NaN;
+    /** A flipbook style is showing this blast's view from above (Styles). */
+    boolean fromAbove;
+    /** Room for a flipbook style's shockwave: 0 not looked at yet, 1 yes, -1 no (a tunnel, a room). */
+    byte open;
     final List<Debris> debris = new ArrayList<>();
     final it.unimi.dsi.fastutil.ints.IntArrayList items = new it.unimi.dsi.fastutil.ints.IntArrayList();
     /** Positions the blast removed outright, and break-event removals waiting to be judged against them. */

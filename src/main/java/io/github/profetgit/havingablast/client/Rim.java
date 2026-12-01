@@ -54,6 +54,18 @@ final class Rim {
         }
     }
 
+    /** A rim block u ticks into its jiggle, from its bottom centre: a unit cube from (0, 0, 0) follows. */
+    static void wobble(float u, double x, double y, double z, PoseStack ps) {
+        // a quick swell, then a damped wobble; never under 1.004, so the copy always hides the block inside
+        float e = (float) Math.exp(-u / 2.4f);
+        float wob = (float) Math.sin(u * 1.9f) * e;
+        float sy = 1.004f + 0.10f * Math.max(0, wob) + 0.04f * e;
+        float sxz = 1.004f + 0.06f * Math.max(0, -wob) + 0.03f * e;
+        ps.translate(x, y, z);
+        ps.scale(sxz, sy, sxz);
+        ps.translate(-0.5f, -0.002f, -0.5f);
+    }
+
     static void draw(Blast b, float t, Vec3 cam, PoseStack ps, SubmitNodeCollector c, ClientLevel level) {
         if (b.rim == null) return;
         BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
@@ -63,16 +75,9 @@ final class Rim {
             mp.set(BlockPos.getX(b.rim[i]), BlockPos.getY(b.rim[i]), BlockPos.getZ(b.rim[i]));
             // the block may be gone or changed since (a later blast): then no copy
             if (level.getBlockState(mp) != b.rimState[i]) continue;
-            // a quick swell, then a damped wobble; never under 1.004, so the copy always hides the block inside
-            float e = (float) Math.exp(-u / 2.4f);
-            float wob = (float) Math.sin(u * 1.9f) * e;
-            float sy = 1.004f + 0.10f * Math.max(0, wob) + 0.04f * e;
-            float sxz = 1.004f + 0.06f * Math.max(0, -wob) + 0.03f * e;
             int light = DebrisRenderer.lightAt(level, mp.getX() + 0.5, mp.getY() + 1.5, mp.getZ() + 0.5);
             ps.pushPose();
-            ps.translate(mp.getX() + 0.5 - cam.x, mp.getY() - cam.y, mp.getZ() + 0.5 - cam.z);
-            ps.scale(sxz, sy, sxz);
-            ps.translate(-0.5f, -0.002f, -0.5f);
+            wobble(u, mp.getX() + 0.5 - cam.x, mp.getY() - cam.y, mp.getZ() + 0.5 - cam.z, ps);
             DebrisRenderer.submitModel(Blasts.model(b.rimState[i], level, mp), ps, c, light, OverlayTexture.NO_OVERLAY);
             ps.popPose();
         }

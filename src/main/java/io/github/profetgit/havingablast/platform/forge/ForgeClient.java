@@ -1,7 +1,7 @@
 package io.github.profetgit.havingablast.platform.forge;
 
 //? forge {
-/*import io.github.profetgit.havingablast.client.config.BlastConfigScreen;
+/*import io.github.profetgit.havingablast.client.config.BlastSettings;
 import net.minecraftforge.client.ConfigScreenHandler;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
@@ -12,7 +12,7 @@ final class ForgeClient {
 
     static void register(FMLJavaModLoadingContext context) {
         context.registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class,
-            () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new BlastConfigScreen(parent)));
+            () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> BlastSettings.screen(parent)));
     }
 }
 *///?}

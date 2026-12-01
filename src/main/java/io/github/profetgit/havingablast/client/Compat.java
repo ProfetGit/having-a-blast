@@ -20,7 +20,7 @@ public final class Compat {
 
     // The game's own world light lookup, so mods that add light to it (Traveler's Lantern) reach the debris too.
     static int worldLight(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.core.BlockPos pos) {
-        //? if >=26.2 {
+        //? if >=26.1 {
         return net.minecraft.util.LightCoordsUtil.getLightCoords(level, pos);
         //?} else {
         /*return net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos);
@@ -45,7 +45,7 @@ public final class Compat {
         *///?}
     }
 
-    //? if >=1.21.5 <26.2 {
+    //? if >=1.21.5 <26.1 {
     /*static void quads(net.minecraft.world.level.block.state.BlockState state, java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> out) {
         java.util.List<net.minecraft.client.renderer.block.model.BlockModelPart> parts = new java.util.ArrayList<>();
         net.minecraft.client.Minecraft.getInstance().getBlockRenderer().getBlockModel(state).collectParts(net.minecraft.util.RandomSource.create(42), parts);

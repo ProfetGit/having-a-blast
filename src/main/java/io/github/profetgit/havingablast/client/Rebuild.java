@@ -126,19 +126,25 @@ public final class Rebuild {
         Blown b = BLOWN.get(key);
         if (b == null || b.state != now || !(old.isAir() || old.canBeReplaced() || !old.getFluidState().isEmpty())) return false;
         BLOWN.remove(key);
+        FLYING.put(key, plan(pos.immutable(), now, flags, b, RNG));
+        return true;
+    }
+
+    /** The flight of one block back into its slot: where it starts, how long it takes, how high it arcs. */
+    static Flyer plan(BlockPos pos, BlockState now, int flags, Blown b, RandomSource r) {
         double cx = pos.getX() + 0.5, cy = pos.getY() + 0.5, cz = pos.getZ() + 0.5;
         String v = variant();
         double sx, sy, sz;
         float size = b.size, arc;
         if (v.equals("drop")) {
             sx = cx;
-            sy = cy + 4.5 + RNG.nextFloat();
+            sy = cy + 4.5 + r.nextFloat();
             sz = cz;
             arc = 0;
         } else if (v.equals("rise") || Double.isNaN(b.rx) || Math.abs(b.rx - cx) + Math.abs(b.rz - cz) > 14) {
-            sx = cx + (RNG.nextFloat() - 0.5f) * 0.6f;
+            sx = cx + (r.nextFloat() - 0.5f) * 0.6f;
             sy = cy - 1.2;
-            sz = cz + (RNG.nextFloat() - 0.5f) * 0.6f;
+            sz = cz + (r.nextFloat() - 0.5f) * 0.6f;
             arc = 1.4f;
         } else {
             sx = b.rx;
@@ -148,10 +154,9 @@ public final class Rebuild {
         }
         double dist = Math.sqrt((sx - cx) * (sx - cx) + (sy - cy) * (sy - cy) + (sz - cz) * (sz - cz));
         float dur = (float) Math.max(8, Math.min(15, 7 + dist * 0.9));
-        Flyer f = new Flyer(pos.immutable(), now, flags, sx, sy, sz, size, dur, arc);
-        f.spin.rotationXYZ(RNG.nextFloat() * 6.28f, RNG.nextFloat() * 6.28f, RNG.nextFloat() * 6.28f);
-        FLYING.put(key, f);
-        return true;
+        Flyer f = new Flyer(pos, now, flags, sx, sy, sz, size, dur, arc);
+        f.spin.rotationXYZ(r.nextFloat() * 6.28f, r.nextFloat() * 6.28f, r.nextFloat() * 6.28f);
+        return f;
     }
 
     /** Block entity data for a block still in flight waits for it. */
@@ -228,6 +233,58 @@ public final class Rebuild {
         return x * x * (3 - 2 * x);
     }
 
+    private static final double[] AT = new double[3];
+
+    /**
+     * A flying block t ticks into its flight (past f.dur: squashing and settling in its slot). Moves the pose there, ready
+     * for a unit cube from (0, 0, 0), and returns the block's centre.
+     */
+    static double[] pose(Flyer f, float t, double camX, double camY, double camZ, PoseStack ps) {
+        double cx = f.pos.getX() + 0.5, cy = f.pos.getY() + 0.5, cz = f.pos.getZ() + 0.5;
+        double x, y, z;
+        float scale, sy = 1, sxz = 1;
+        Quaternionf q = DebrisRenderer.Q;
+        if (t < f.dur) {
+            float u = t / f.dur;
+            float e = u < 0.5f ? 2 * u * u : 1 - (float) Math.pow(-2 * u + 2, 2) / 2;
+            x = f.sx + (cx - f.sx) * e;
+            z = f.sz + (cz - f.sz) * e;
+            y = f.sy + (cy - f.sy) * e + f.arc * 4 * u * (1 - u);
+            // full size before the last stretch: a flyer still growing (or narrowed by the stretch) as it dropped into its
+            // slot bared a thin line of the block below, or of the dark hole, around its edges
+            scale = f.size + (1 - f.size) * smooth(u * 1.45f);
+            q.set(f.spin).slerp(DebrisRenderer.Q2.identity(), smooth(u * 1.15f));
+            // stretched taller toward the end, so it reads as dropping in (never narrower than its slot)
+            if (u > 0.7f) sy = 1 + 0.18f * (u - 0.7f) / 0.3f;
+        } else {
+            x = cx;
+            y = cy;
+            z = cz;
+            q.identity();
+            scale = SLOT_SCALE;
+            // one squash on contact that eases back to exactly full height, never past it: a springy settle bobbed the
+            // block up and down around flush 2-3 times, and each crossing bared its edges against the neighbours (dark
+            // seams in a floor, light lines on a wall) that blinked with the bob
+            // shallow: in a floor or a wall the dip shows as a dark outline against the neighbours while it recovers
+            float k = 1 - smooth((t - f.dur) / SETTLE);
+            sy = 1 - 0.08f * k * k;
+            sxz = 1;
+        }
+        ps.translate(x - camX, y - camY, z - camZ);
+        if (sy != 1 || sxz != 1) {
+            ps.translate(0, -scale * 0.5f, 0);
+            ps.scale(sxz, sy, sxz);
+            ps.translate(0, scale * 0.5f, 0);
+        }
+        ps.rotateAround(q, 0, 0, 0);
+        ps.scale(scale, scale, scale);
+        ps.translate(-0.5f, -0.5f, -0.5f);
+        AT[0] = x;
+        AT[1] = y;
+        AT[2] = z;
+        return AT;
+    }
+
     /** Draws the flyers; applies each real block at its landing frame and keeps drawing the settle over it briefly. */
     static void draw(float now, Vec3 cam, PoseStack ps, SubmitNodeCollector c, ClientLevel level) {
         if (FLYING.isEmpty()) return;
@@ -235,27 +292,11 @@ public final class Rebuild {
         for (Flyer f : FLYING.values()) {
             if (Float.isNaN(f.t0)) f.t0 = now;
             float t = now - f.t0;
-            double cx = f.pos.getX() + 0.5, cy = f.pos.getY() + 0.5, cz = f.pos.getZ() + 0.5;
-            double x, y, z;
-            float scale, sy = 1, sxz = 1;
-            Quaternionf q = DebrisRenderer.Q;
-            if (t < f.dur) {
-                float u = t / f.dur;
-                float e = u < 0.5f ? 2 * u * u : 1 - (float) Math.pow(-2 * u + 2, 2) / 2;
-                x = f.sx + (cx - f.sx) * e;
-                z = f.sz + (cz - f.sz) * e;
-                y = f.sy + (cy - f.sy) * e + f.arc * 4 * u * (1 - u);
-                // full size before the last stretch: a flyer still growing (or narrowed by the stretch) as it dropped into its
-                // slot bared a thin line of the block below, or of the dark hole, around its edges
-                scale = f.size + (1 - f.size) * smooth(u * 1.45f);
-                q.set(f.spin).slerp(DebrisRenderer.Q2.identity(), smooth(u * 1.15f));
-                // stretched taller toward the end, so it reads as dropping in (never narrower than its slot)
-                if (u > 0.7f) sy = 1 + 0.18f * (u - 0.7f) / 0.3f;
-            } else {
-                // squash into the slot, spring back a little taller, settle; the real block goes in when it has settled
+            if (t >= f.dur) {
                 if (!f.landedFx) land(level, f, now);
                 float s2 = t - f.dur;
                 if (s2 >= SETTLE) {
+                    // the real block goes in when it has settled
                     if (!f.applied) apply(level, f);
                     if (s2 >= SETTLE + HANDOFF || level.getBlockState(f.pos) != f.state) {
                         if (done == null) done = new ArrayList<>();
@@ -263,30 +304,10 @@ public final class Rebuild {
                         continue;
                     }
                 }
-                x = cx;
-                y = cy;
-                z = cz;
-                q.identity();
-                scale = SLOT_SCALE;
-                // one squash on contact that eases back to exactly full height, never past it: a springy settle bobbed the
-                // block up and down around flush 2-3 times, and each crossing bared its edges against the neighbours (dark
-                // seams in a floor, light lines on a wall) that blinked with the bob
-                // shallow: in a floor or a wall the dip shows as a dark outline against the neighbours while it recovers
-                float k = 1 - smooth(s2 / SETTLE);
-                sy = 1 - 0.08f * k * k;
-                sxz = 1;
             }
-            int light = DebrisRenderer.lightAt(level, x, y + 0.6, z);
             ps.pushPose();
-            ps.translate(x - cam.x, y - cam.y, z - cam.z);
-            if (sy != 1 || sxz != 1) {
-                ps.translate(0, -scale * 0.5f, 0);
-                ps.scale(sxz, sy, sxz);
-                ps.translate(0, scale * 0.5f, 0);
-            }
-            ps.rotateAround(q, 0, 0, 0);
-            ps.scale(scale, scale, scale);
-            ps.translate(-0.5f, -0.5f, -0.5f);
+            double[] at = pose(f, t, cam.x, cam.y, cam.z, ps);
+            int light = DebrisRenderer.lightAt(level, at[0], at[1] + 0.6, at[2]);
             DebrisRenderer.submitModel(Blasts.model(f.state, level, f.pos), ps, c, light, OverlayTexture.NO_OVERLAY);
             ps.popPose();
         }

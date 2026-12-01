@@ -3,7 +3,8 @@
 
 The round look (0.2.4, after Explosive Enhancement's style): colours painted into the frames, no ink outlines, and
 every element animates by frames at one quad size, so its pixels never change size. 32 px cells (col, row):
-  row 1        col 6 spark streak (greyscale, tinted), col 7 ember (greyscale, tinted)
+  row 1        cols 3-5 fuse sparkle frames (16 px art at 2x, colour baked in: a sparkle, a twinkle, a small one),
+               col 6 spark streak (greyscale, tinted), col 7 ember (greyscale, tinted)
   row 16-17    fireball frames 0-11: a lit sphere growing from a white-hot dot, full, paling, light lumps
   row 17-18    mushroom puff frames 0-11 (16 px art at 2x): hot yellow, orange, brick red, greys, breaking up
   row 19       dust puff frames 0-3 (greyscale, tinted): whole, then breaking up
@@ -37,6 +38,51 @@ def ember(img, ox, oy):
         v = 255 if (x, y) in ((15, 15), (16, 15), (15, 16)) else 200
         img.putpixel((ox + x, oy + y), (v, v, v, 255))
 
+
+
+# The lit fuse's spark (Looney Tunes): white-hot core, yellow arms, orange tips. 16 px art at 2x, so on a 1-block
+# quad its pixels are the TNT texture's size.
+SPARKLE = {"W": (255, 255, 255), "P": (255, 244, 184), "Y": (255, 216, 58), "O": (255, 154, 31)}
+SPARKLES = [
+    [".....O.....",
+     ".....Y.....",
+     ".....Y.....",
+     "....YPY....",
+     "...YPWPY...",
+     "OYYPWWWPYYO",
+     "...YPWPY...",
+     "....YPY....",
+     ".....Y.....",
+     ".....Y.....",
+     ".....O....."],
+    ["O.......O",
+     ".Y.....Y.",
+     "..Y.P.Y..",
+     "...PWP...",
+     "..PWWWP..",
+     "...PWP...",
+     "..Y.P.Y..",
+     ".Y.....Y.",
+     "O.......O"],
+    ["...Y...",
+     "...P...",
+     "..PWP..",
+     "YPWWWPY",
+     "..PWP..",
+     "...P...",
+     "...Y..."],
+]
+
+
+def sparkle(img, ox, oy, rows):
+    off = 8 - len(rows) // 2
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == ".":
+                continue
+            for dy in range(2):
+                for dx in range(2):
+                    img.putpixel((ox + 2 * (off + x) + dx, oy + 2 * (off + y) + dy), SPARKLE[ch] + (255,))
 
 
 # --- round look (0.2.4): colour baked in, no ink outlines, a fixed quad per element so the pixels never change size ---
@@ -211,6 +257,8 @@ def main() -> None:
     sheet = Image.new("RGBA", (256, 768), (0, 0, 0, 0))
     streak(sheet, 6 * 32, 32)
     ember(sheet, 7 * 32, 32)
+    for k, rows in enumerate(SPARKLES):
+        sparkle(sheet, (3 + k) * 32, 32, rows)
     round_fx(sheet)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(OUT)

@@ -38,7 +38,7 @@ public final class DebrisRenderer {
 
     //? if >=1.21.9 {
     public static void submit(PoseStack ps, LevelRenderState st, SubmitNodeCollector c) {
-        //? if >=26.2 {
+        //? if >=26.1 {
         FRUSTUM = st.cameraRenderState.cullFrustum;
         //?}
         submit(ps, st.cameraRenderState.pos, st.cameraRenderState.orientation, c);
@@ -58,11 +58,12 @@ public final class DebrisRenderer {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         drawn = 0;
-        if (level == null || Blasts.blasts.isEmpty() && Rebuild.FLYING.isEmpty() && Boom.POOFS.isEmpty()) return;
-        //? if >=26.2 {
+        double[][] fuses = Anticipation.drain();
+        if (level == null || Blasts.blasts.isEmpty() && Rebuild.FLYING.isEmpty() && Boom.POOFS.isEmpty() && fuses.length == 0) return;
+        //? if >=26.1 {
         Object set = mc.getModelManager().getBlockModelSet();
         //?}
-        //? if >=1.21.5 <26.2 {
+        //? if >=1.21.5 <26.1 {
         /*Object set = mc.getModelManager().getMissingBlockStateModel();
         *///?}
         //? if <1.21.5 {
@@ -77,10 +78,10 @@ public final class DebrisRenderer {
             if (Float.isNaN(b.t0)) b.t0 = now;
         }
         Blasts.bakePending(level, now);
-        //? if <26.2 {
+        //? if <26.1 {
         /*BASE.set(ps.last().pose());
         *///?}
-        Boom.submit(now, cam, rot, ps, c, level);
+        Boom.submit(now, cam, rot, ps, c, level, fuses);
         Rebuild.draw(now, cam, ps, c, level);
         shadowsOn = Shadows.enabled();
         Shadows.begin();
@@ -107,11 +108,16 @@ public final class DebrisRenderer {
 
     static final net.minecraft.world.phys.AABB BOX = new net.minecraft.world.phys.AABB(0, 0, 0, 0, 0, 0);
 
-    static void draw(Debris d, float t, Vec3 cam, PoseStack ps, SubmitNodeCollector c, ClientLevel level, net.minecraft.client.renderer.culling.Frustum frustum) {
-        float half;
-        float flash = t < Blasts.HOLD ? 1 - t / Blasts.HOLD : 0;
-        float sy = 1, sxz = 1, stretch = 1;
-        float scale;
+    /** The pose {@link #shape} left for the debris being drawn (its centre is P, its tumble Q). */
+    static float scale, sy, sxz, stretch;
+    /** A debris in flight; one whose pop has snapped (crumbs, plop, drops are due); one that is gone. */
+    static final int FLYING = 0, POPPING = 1, GONE = 2;
+
+    /** Where and how a debris is at blast time t (the preview scenes draw from the same pose). */
+    static int shape(Debris d, float t) {
+        sy = 1;
+        sxz = 1;
+        stretch = 1;
         if (d.nseg == 0 || t < d.launch) {
             P[0] = d.origin.getX() + 0.5;
             P[1] = d.origin.getY() + 0.5;
@@ -155,27 +161,23 @@ public final class DebrisRenderer {
                     float a = easeOut(tp - 3);
                     sy = 0.72f + (1.32f - 0.72f) * a;
                     sxz = 1.16f + (0.84f - 1.16f) * a;
-                    if (!d.popped) pop(d, level);
                 } else if (tp < 6) {
-                    if (!d.popped) pop(d, level);
                     float a = (tp - 4) / 2;
                     float k = 1 - a * a;
                     sy = 1.32f * k;
                     sxz = 0.84f * k;
                 } else {
-                    if (!d.popped) pop(d, level);
-                    d.dead = true;
-                    return;
+                    return GONE;
                 }
+                if (tp >= 3) return POPPING;
             }
         }
-        half = scale * 0.5f * sy;
-        // off screen: not submitted (the pop above still runs, so its sound and drops happen on time)
-        if (frustum != null && !frustum.isVisible(new net.minecraft.world.phys.AABB(P[0] - 1, P[1] - 1, P[2] - 1, P[0] + 1, P[1] + 1, P[2] + 1))) return;
-        int light = light(d, level);
-        if (shadowsOn) shadow(d, scale, sxz, cam, level);
-        ps.pushPose();
-        ps.translate(P[0] - cam.x, P[1] - cam.y, P[2] - cam.z);
+        return FLYING;
+    }
+
+    /** Moves the pose to the debris {@link #shape} just placed, ready for a unit cube from (0, 0, 0). */
+    static void transform(Debris d, double camX, double camY, double camZ, PoseStack ps) {
+        ps.translate(P[0] - camX, P[1] - camY, P[2] - camZ);
         if (sy != 1 || sxz != 1) {
             ps.translate(0, -scale * 0.5f, 0);
             ps.scale(sxz, sy, sxz);
@@ -191,6 +193,22 @@ public final class DebrisRenderer {
         ps.rotateAround(Q, 0, 0, 0);
         ps.scale(scale, scale, scale);
         ps.translate(-0.5f, -0.5f, -0.5f);
+    }
+
+    static void draw(Debris d, float t, Vec3 cam, PoseStack ps, SubmitNodeCollector c, ClientLevel level, net.minecraft.client.renderer.culling.Frustum frustum) {
+        float flash = t < Blasts.HOLD && !Styles.active() && !Styles.vanilla() ? 1 - t / Blasts.HOLD : 0;
+        int phase = shape(d, t);
+        if (phase != FLYING && !d.popped) pop(d, level);
+        if (phase == GONE) {
+            d.dead = true;
+            return;
+        }
+        // off screen: not submitted (the pop above still runs, so its sound and drops happen on time)
+        if (frustum != null && !frustum.isVisible(new net.minecraft.world.phys.AABB(P[0] - 1, P[1] - 1, P[2] - 1, P[0] + 1, P[1] + 1, P[2] + 1))) return;
+        int light = light(d, level);
+        if (shadowsOn) shadow(d, scale, sxz, cam, level);
+        ps.pushPose();
+        transform(d, cam.x, cam.y, cam.z, ps);
         int overlay = flash > 0 ? OverlayTexture.pack(OverlayTexture.u(flash), OverlayTexture.v(false)) : OverlayTexture.NO_OVERLAY;
         submitModel(d.model, ps, c, light, overlay);
         ps.popPose();
@@ -243,6 +261,10 @@ public final class DebrisRenderer {
         int packed = lightAt(level, P[0], P[1], P[2]);
         float bl = LightCoordsUtil.block(packed), sk = LightCoordsUtil.sky(packed);
         if (d.light < 0) {
+            // the blasted cell's own light is still the dark of the block that was there: start from the cell above
+            int up = lightAt(level, P[0], P[1] + 1, P[2]);
+            bl = Math.max(bl, LightCoordsUtil.block(up));
+            sk = Math.max(sk, LightCoordsUtil.sky(up));
             d.light = bl;
             d.sky = sk;
         } else {
@@ -255,6 +277,8 @@ public final class DebrisRenderer {
 
     /** Light at a point; inside an opaque block (a debris flying through the ground) the brightest open neighbour. */
     static int lightAt(ClientLevel level, double x, double y, double z) {
+        // no world: a settings preview, drawn full bright
+        if (level == null) return LightCoordsUtil.FULL_BRIGHT;
         MP.set(Math.floor(x), Math.floor(y), Math.floor(z));
         if (!level.getBlockState(MP).isSolidRender()) {
             return Compat.worldLight(level, MP);
@@ -270,7 +294,7 @@ public final class DebrisRenderer {
         return LightCoordsUtil.pack(bl, sk);
     }
 
-    //? if >=26.2 {
+    //? if >=26.1 {
     //
     // Sodium draws block models from BlockModelRenderState.submit; a direct submitBlockModel then drew nothing (checked
     // with Sodium 0.9.2 on 26.3). With it present, the debris go through vanilla's submit (a small list copy per call);
@@ -280,7 +304,7 @@ public final class DebrisRenderer {
     static final boolean SLOW = BlastClient.FX.contains("slowpath") || !BlastClient.FX.contains("fastpath")
         && BlastClient.present("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer");
     //?}
-    //? if >=26.2 {
+    //? if >=26.1 {
     static void submitModel(Blasts.Model m, PoseStack ps, SubmitNodeCollector c, int light, int overlay) {
         if (m.fast && !SLOW) {
             if (!m.parts.isEmpty()) c.submitBlockModel(ps, m.type, m.parts, m.tints, light, overlay, 0);
@@ -289,7 +313,7 @@ public final class DebrisRenderer {
         }
     }
     //?}
-    //? if <26.2 {
+    //? if <26.1 {
     /*// The moving-block render type has no lighting by normal (26.x draws through the entity pass, which shades by the
     // face's direction in the world), so it is done here: each face's normal, turned by the piece's current pose into
     // world axes, lit by vanilla's two entity light directions, so a face that points up is bright however it tumbled.

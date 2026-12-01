@@ -20,6 +20,7 @@ import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.TntBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -52,12 +53,30 @@ public final class Repair {
         /** Drops are held back only while blocks break: mobs the blast kills drop their loot as usual. */
         boolean blockPass;
         boolean wither;
+        /** Opened ticks after the blast: block changes that skip setBlock are taken from the client update. */
+        boolean deferred;
+        /** TNT removed now was fed into the blast: used up, like primed TNT. */
+        boolean consuming;
+        Later later;
 
         Recording(ServerLevel level, Ledger ledger, Ledger.Group group, Recording outer) {
             this.level = level;
             this.ledger = ledger;
             this.group = group;
             this.outer = outer;
+        }
+    }
+
+    /** A blast whose blocks break after it ended (see the Explosion Overhaul mixins): all of that work shares one. */
+    static final class Later {
+        final ServerLevel level;
+        final Ledger ledger;
+        Ledger.Group group;
+
+        Later(Recording r) {
+            level = r.level;
+            ledger = r.ledger;
+            group = r.group;
         }
     }
 
@@ -166,7 +185,12 @@ public final class Repair {
     }
 
     static void record(Recording r, BlockPos pos) {
+        record(r, pos, null);
+    }
+
+    static void record(Recording r, BlockPos pos, BlockState known) {
         long p = pos.asLong();
+        if (r.consuming && r.level.getBlockState(pos).getBlock() instanceof TntBlock) r.primed.add(p);
         if (!r.seen.add(p)) return;
         Ledger l = r.ledger;
         Ledger.Entry e = l.entries.get(p);
@@ -179,7 +203,7 @@ public final class Repair {
             }
             return;
         }
-        BlockState old = r.level.getBlockState(pos);
+        BlockState old = known != null ? known : r.level.getBlockState(pos);
         CompoundTag be = null;
         if (old.hasBlockEntity()) {
             BlockEntity b = r.level.getBlockEntity(pos);
@@ -268,6 +292,51 @@ public final class Repair {
         if (r != null && r.wither && r.level == level) finish(r);
     }
 
+    /**
+     * Called while a blast runs by something that will break blocks for it ticks later. Returns what to hand to
+     * beginLater then, or null if this blast doesn't repair.
+     */
+    public static Object later() {
+        Recording r = CURRENT.get();
+        if (r == null || r.ledger == null) return null;
+        if (r.later == null) r.later = new Later(r);
+        return r.later;
+    }
+
+    /**
+     * That later work starts: it is recorded into the blast's group, whose delay counts from the last block broken.
+     * A group that is gone (it recorded nothing at the blast, or has already rebuilt) or rebuilding is replaced by a
+     * new one. Returns the recording to close with endAftershock, or null.
+     */
+    public static Object beginLater(Object token) {
+        if (!(token instanceof Later t) || restoring || CURRENT.get() != null) return null;
+        Ledger l = t.ledger;
+        if (l.pending() >= Config.get().maxPendingBlocks) return null;
+        Ledger.Group g = t.group;
+        while (g.into != null) g = g.into;
+        long due = t.level.getGameTime() + Config.get().repairDelaySeconds * 20L;
+        if (l.groups.get(g.id) != g || g.started || g.decorAt >= 0) g = l.newGroup(g.kind, g.cx, g.cy, g.cz, due);
+        else g.due = Math.max(g.due, due);
+        t.group = g;
+        Recording r = new Recording(t.level, l, g, null);
+        r.blockPass = true;
+        r.deferred = true;
+        CURRENT.set(r);
+        return r;
+    }
+
+    /** ServerLevel.sendBlockUpdated: in later work, a block written straight into its chunk shows up only here. */
+    public static void onBlockUpdated(ServerLevel level, BlockPos pos, BlockState old) {
+        Recording r = CURRENT.get();
+        if (r != null && r.deferred && r.level == level && !restoring) record(r, pos, old);
+    }
+
+    /** TNT blocks removed between consuming(true) and consuming(false) don't come back: the blast used them. */
+    public static void consuming(boolean on) {
+        Recording r = CURRENT.get();
+        if (r != null) r.consuming = on;
+    }
+
     public static void endAftershock(Object token) {
         if (token instanceof Recording r) finish(r);
     }
@@ -302,8 +371,8 @@ public final class Repair {
         Ledger l = Ledger.of(level);
         if (l.groups.isEmpty()) return false;
         long now = level.getGameTime();
-        int speed = Math.max(25, Math.min(400, Config.get().repairSpeed));
-        int cap = Math.max(1, 64 * speed / 100);
+        int speed = Config.get().repairSpeed;
+        int cap = perTick(Integer.MAX_VALUE / 800, speed);
         int budget = Math.max(256, cap * 4);
         for (Ledger.Group g : new ArrayList<>(l.groups.values())) {
             if (budget <= 0) break;
@@ -318,7 +387,7 @@ public final class Repair {
             if (g.due > now) continue;
             // after a restart the order (not saved) is built again from what is left; restored positions are kept
             if (!g.started || g.order == null) start(level, l, g);
-            int perTick = (int) Math.max(1, Math.min(cap, (g.order.length * (long) speed + 3999) / 4000));
+            int perTick = perTick(g.order.length, speed);
             int done = 0;
             while (g.next < g.order.length && done < perTick && budget > 0) {
                 long p = g.order[g.next];
@@ -352,6 +421,13 @@ public final class Repair {
             l.setDirty();
         }
         return true;
+    }
+
+    /** Blocks put back per tick in a hole of this many, at this repair speed (percent). Also drives the settings preview. */
+    public static int perTick(int blocks, int speed) {
+        speed = Math.max(25, Math.min(400, speed));
+        int cap = Math.max(1, 64 * speed / 100);
+        return (int) Math.max(1, Math.min(cap, (blocks * (long) speed + 3999) / 4000));
     }
 
     /** Tier: full blocks first, then other solid blocks, then the ones that hang on a neighbour. */

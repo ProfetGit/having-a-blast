@@ -1,0 +1,10 @@
+# The shared settings screen lists Having a Blast and switching "Explosion style" changes the blast.
+world new flat mode=creative
+wait 20
+ui open havingablast
+ui film open 400
+shot settings
+ui film pick 500 to=style:0.9
+ui click
+ui film picked 400
+shot settings_next

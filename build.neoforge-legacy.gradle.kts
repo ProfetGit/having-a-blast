@@ -4,7 +4,8 @@ plugins {
 
 val mc = stonecutter.current.version
 val modId = property("mod.id") as String
-val mcNext = mc.split(".").let { "${it[0]}.${it[1].toInt() + 1}" }
+// the first version the jar refuses: on 1.x every patch is its own game (a 1.21.1 jar crashed 1.21.4 at startup)
+val mcNext = mc.split(".").let { if (it[0] == "1") "1.${it[1]}.${it[2].toInt() + 1}" else "${it[0]}.${it[1].toInt() + 1}" }
 
 version = "${property("mod.version")}+$mc-neoforge"
 group = property("mod.group") as String
@@ -77,3 +78,6 @@ tasks.test {
 
 extra["mcVersion"] = mc
 apply(from = rootProject.file("../../tools/Backport/renames.gradle.kts"))
+
+// The shared Profet settings screen, nested in the jar (tools/ProfetSettings/STATUS.md)
+apply(from = rootProject.file("../../tools/ProfetSettings/mod/consumer.gradle.kts"))

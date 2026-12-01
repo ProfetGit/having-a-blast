@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-//? if >=26.2 {
+//? if >=26.1 {
 import io.github.profetgit.havingablast.mixin.client.BlockModelRenderStateAccessor;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 //?}
-//? if <26.2 {
+//? if <26.1 {
 /*import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 *///?}
@@ -52,7 +52,7 @@ public final class Blasts {
     static final List<Blast> blasts = new ArrayList<>();
     static final List<Debris> live = new ArrayList<>();
     static final Map<BlockState, Model> MODELS = new IdentityHashMap<>();
-    //? if >=26.2 {
+    //? if >=26.1 {
     static BlockModelResolver resolver;
     //?}
     static final RandomSource RNG = RandomSource.create();
@@ -62,7 +62,7 @@ public final class Blasts {
     private Blasts() {
     }
 
-    //? if >=26.2 {
+    //? if >=26.1 {
     // A block's resolved model, cached per state: the parts and render type for the allocation-free fast path.
     static final class Model {
         final BlockModelRenderState rs = new BlockModelRenderState();
@@ -73,7 +73,7 @@ public final class Blasts {
         int emission;
     }
     //?}
-    //? if <26.2 {
+    //? if <26.1 {
     /*// A block's model, cached per state: its quads with the tint of where the block was.
     static final class Model {
         final List<BakedQuad> quads = new ArrayList<>();
@@ -107,7 +107,7 @@ public final class Blasts {
         return ticks + partial;
     }
 
-    //? if >=26.2 {
+    //? if >=26.1 {
     static Model model(BlockState state, ClientLevel level, BlockPos at) {
         Model m = MODELS.get(state);
         if (m != null) return m;
@@ -139,7 +139,7 @@ public final class Blasts {
         return m;
     }
     //?}
-    //? if <26.2 {
+    //? if <26.1 {
     /*static Model model(BlockState state, ClientLevel level, BlockPos at) {
         Model m = MODELS.get(state);
         if (m != null) return m;
@@ -163,12 +163,12 @@ public final class Blasts {
 
     public static void clearModels() {
         MODELS.clear();
-        //? if >=26.2 {
+        //? if >=26.1 {
         resolver = null;
         //?}
     }
 
-    /** True while handleExplosion runs for a blast this mod draws: vanilla's sprite and block spray are skipped. */
+    /** True while handleExplosion runs for a blast this mod draws itself: vanilla's sprite and block spray are skipped. */
     public static boolean replacing;
 
     public static void onExplosionPacket(Vec3 center, float radius, int count, net.minecraft.core.particles.ParticleOptions particle) {
@@ -176,11 +176,13 @@ public final class Blasts {
         var type = particle.getType();
         boolean explosion = BlastClient.visuals() && (type == net.minecraft.core.particles.ParticleTypes.EXPLOSION || type == net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER);
         // with Explosive Enhancement its puff is drawn (never two puffs); the debris, pops and repair are still this mod's
-        replacing = explosion && !BlastClient.EXPLOSIVE_ENHANCEMENT;
+        boolean ours = explosion && !BlastClient.EXPLOSIVE_ENHANCEMENT;
+        // the Vanilla style keeps Minecraft's cloud and spray; the debris and its landing dust stay this mod's
+        replacing = ours && !Styles.vanilla();
         if (!explosion || level == null) return;
         Blast b = new Blast(center, radius, ticks, RNG.nextLong());
         // before this tick's block updates: the shockwave finds the ground the blast is about to dig away
-        if (replacing) b.fx = new Boom.Params(b, level);
+        if (ours) b.fx = new Boom.Params(b, level);
         var camEntity = Minecraft.getInstance().getCameraEntity();
         b.farFromCamera = camEntity != null && camEntity.position().distanceToSqr(center) > 48 * 48;
         blasts.add(b);
@@ -247,10 +249,15 @@ public final class Blasts {
         if (best.rng == null) best.rng = RandomSource.create(best.seed);
         d.size = BlastClient.debrisSize(best.rng);
         // the ripple: nearest the centre launches first
-        d.launch = HOLD + RIPPLE * d.reach + best.rng.nextFloat() * 0.6f;
+        d.launch = launchTime(d.reach, best.rng);
         scorch(level, d, best);
         best.debris.add(d);
         best.sorted = false;
+    }
+
+    /** The ripple: when a piece at this share of the blast's reach leaves its spot (ticks after the blast). */
+    static float launchTime(float reach, RandomSource r) {
+        return HOLD + RIPPLE * reach + r.nextFloat() * 0.6f;
     }
 
     public static void tick(Minecraft mc) {
@@ -276,7 +283,7 @@ public final class Blasts {
             // load the sprite sheet and the model resolver now, not in the frame of the first blast (a 27 ms hitch)
             warm = true;
             Sprites.type();
-            //? if >=26.2 {
+            //? if >=26.1 {
             if (resolver == null) resolver = new BlockModelResolver(mc.getModelManager());
             //?}
             model(Blocks.DIRT.defaultBlockState(), mc.level, null);
@@ -376,7 +383,13 @@ public final class Blasts {
             Drops.revealAll(b.items);
             return;
         }
-        List<Debris> order = new ArrayList<>(b.debris);
+        popTimes(b.debris);
+        Drops.assign(level, b);
+    }
+
+    /** One pop after another in the order the pieces come to rest, the gap shrinking. */
+    static void popTimes(List<Debris> debris) {
+        List<Debris> order = new ArrayList<>(debris);
         order.sort(Comparator.comparingDouble(d -> d.launch + d.restT));
         float prev = -1;
         for (int i = 0; i < order.size(); i++) {
@@ -391,7 +404,6 @@ public final class Blasts {
             d.popT = prev < 0 ? at : Math.max(at, prev + gap);
             prev = d.popT;
         }
-        Drops.assign(level, b);
     }
 
     /** Nearest of the 24 axis-aligned orientations to q. */
@@ -424,7 +436,7 @@ public final class Blasts {
      * floor (bounce or rest), ceiling or wall, and the next segment starts exactly there, so a path never jumps.
      * Debris never stack on each other: landing on a piece that only lands later made pieces hang on nothing.
      */
-    static final class Physics {
+    static class Physics {
         final ClientLevel level;
         final BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
         final double[] q = new double[3];
@@ -462,6 +474,11 @@ public final class Blasts {
                 }
             }
             return false;
+        }
+
+        /** A piece falling below this is out of the world or off an edge: it ends there. */
+        double lowest(double startY) {
+            return Math.max(level.getMinY() - 2, startY - 40);
         }
 
         void at(double sx, double sy, double sz, double vx, double vy, double vz, double u, double[] out) {
@@ -502,7 +519,7 @@ public final class Blasts {
             // a piece that starts overlapping something (a partly blown neighbour) flies free until it is clear
             boolean ghost = collides(sx, sy, sz, h);
             int bounces = 0;
-            double lowest = Math.max(level.getMinY() - 2, cy - 40);
+            double lowest = lowest(cy);
             for (int step = 0; step < 300 && d.nseg < Debris.MAX_SEG - 1; step++) {
                 float t1 = t + dt;
                 at(sx, sy, sz, svx, svy, svz, t1 - segStart, q);

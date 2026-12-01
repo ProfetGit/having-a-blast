@@ -28,6 +28,7 @@ public final class BlastClient {
         if (started) return;
         started = true;
         io.github.profetgit.havingablast.Config.load(net.minecraft.client.Minecraft.getInstance().gameDirectory.toPath());
+        io.github.profetgit.profetsettings.ProfetSettings.register(HavingABlast.MOD_ID, io.github.profetgit.havingablast.client.config.BlastSettings::create);
         HavingABlast.LOG.info("Having a Blast client visuals ready{}{}", VANILLA ? " (off: -Dhavingablast.vanilla)" : "",
             EXPLOSIVE_ENHANCEMENT ? " (Explosive Enhancement found: its explosion puff is used)" : "");
     }

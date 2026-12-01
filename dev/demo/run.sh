@@ -8,12 +8,12 @@
 # Usage: run.sh <mc-version> <out-dir> [scenes, comma separated]
 # Env: LOADER=fabric|neoforge|forge|vanilla (default fabric; vanilla: the plain client, no mod, for interop; Forge and NeoForge come from the installs Tidy Pockets' self-test
 #      made, mods/TidyPockets/dev/selftest/install_loaders.sh), MODS="a.jar:b.jar" adds mods, PACKS="x.zip:y.zip" adds
-#      resource packs and enables them, FRAMES=0 (checks only, no screenshots), CAM=side|hero|fp|near (camera),
+#      resource packs and enables them, FRAMES=0 (checks only, no screenshots), CAM=side|hero|fp|near|high|top (camera),
 #      FPS=<cap> (default 120; 0 = uncapped), WIDTH/HEIGHT (default 960x540), VANILLA=1 (the mod's visuals off, for
-#      vanilla-vs-mod captures), FX=<name> (-Dhavingablast.fx, a look variant under review), WORK_TAG=x (own game
+#      vanilla-vs-mod captures), FX=<name> (-Dhavingablast.fx, a look variant under review), STYLE=<id> (-Dhavingablast.style: halo, classic, vanilla), WORK_TAG=x (own game
 #      dir, so runs of one loader can go in parallel), SKIP_BUILD=1, SERVER=host:port (join a server; dev/demo/interop.py),
 #      TIMEOUT=<seconds> (default 600; a vanilla client never quits by itself), PROFILE=1 (the user's profile mods;
-#      EXCLUDE=regex drops some), SHADERS=1 (its shader pack on), MP_SECONDS, PROBE_POSITIONS=1, TICKRATE=<tps>.
+#      EXCLUDE=regex drops some), SHADERS=1 (its shader pack on), MP_SECONDS, PROBE_POSITIONS=1, TICKRATE=<tps>, UI=a,b / DENSE=a,b (scene "ui": settings previews, WIDTH=1920 HEIGHT=1080; TITLE=1 plays it on the title screen).
 # Exit code 1 when a check fails, the client never wrote results, or the log shows a mixin error.
 set -euo pipefail
 VER=${1:?usage: run.sh <mc-version> <out-dir> [scenes]}
@@ -45,7 +45,7 @@ if [ -n "${PROFILE:-}" ]; then
     done
 fi
 [ -n "${SHADERS:-}" ] && ARGS+=(--shaders "$(ls "$PROF"/shaderpacks/*.zip | head -1)")
-if [ -n "${SERVER:-}" ]; then ARGS+=(--join "$SERVER"); else
+if [ -n "${TITLE:-}" ]; then :; elif [ -n "${SERVER:-}" ]; then ARGS+=(--join "$SERVER"); else
     WORLD="$HERE/.work/world-$VER"
     [ -d "$WORLD" ] || WORLD="$HERE/.work/world"
     ARGS+=(--world "$WORLD")
@@ -60,8 +60,8 @@ python3 "$ROOT/../../tools/ModTest/client.py" "$VER" "$LOADER" "$OUT" --game "$G
     --opt "fps=$MAXFPS" --opt "volume=${MASTER_VOLUME:-0.0001}" --opt render_distance=6 \
     --log-errors 'ERROR\]: havingablast\.mixins\.json|Having a Blast: .*(failed|cannot)' \
     -D "havingablast.demo=$OUT" -D "havingablast.demo.scenes=$SCENES" -D "havingablast.demo.frames=$SHOTS" \
-    -D "havingablast.demo.cam=${CAM:-side}" -D "havingablast.vanilla=${VANILLA:-}" -D "havingablast.fx=${FX:-}" \
-    -D "havingablast.demo.mp=${MP_SECONDS:-90}" ${PROBE_POSITIONS:+-D havingablast.probe.positions=1} \
+    -D "havingablast.demo.cam=${CAM:-side}" -D "havingablast.vanilla=${VANILLA:-}" -D "havingablast.fx=${FX:-}" -D "havingablast.style=${STYLE:-}" \
+    -D "havingablast.demo.mp=${MP_SECONDS:-90}" -D "havingablast.demo.title=${TITLE:-}" -D "havingablast.demo.ui=${UI:-}" -D "havingablast.demo.dense=${DENSE:-}" ${PROBE_POSITIONS:+-D havingablast.probe.positions=1} \
     -D modtest.audit=1 -D "modtest.tickrate=${TICKRATE:-}" --label "HavingABlast $TARGET"
 STATUS=$?
 set -e

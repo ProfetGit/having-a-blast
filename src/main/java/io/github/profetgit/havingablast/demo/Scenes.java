@@ -18,6 +18,7 @@ final class Scenes {
     }
 
     static int length(String s) {
+        if (s.equals("ui")) return UiShots.done ? 0 : Integer.MAX_VALUE;
         return switch (s) {
             case "probe1" -> 120;
             case "tnt10" -> 220;
@@ -53,12 +54,14 @@ final class Scenes {
         cmd(mc, String.format(Locale.ROOT, "execute in minecraft:overworld run tp @e[type=armor_stand,name=cam,limit=1] %.2f %.2f %.2f %.2f %.2f", x, y, z, yaw, pitch));
     }
 
-    /** The scene's camera for -Dhavingablast.demo.cam: side (16 blocks, level), hero (low three-quarter), fp (a player 8 blocks away), near (close on the front, for the rebuild). */
+    /** The scene's camera for -Dhavingablast.demo.cam: side (16 blocks, level), hero (low three-quarter), fp (a player 8 blocks away), near (close on the front, for the rebuild), high (about 50 degrees down), top (nearly straight down). */
     static void camera(Minecraft mc, double tx, double ty, double tz, double dist) {
         switch (Director.CAM) {
             case "hero" -> camera(mc, tx - dist * 0.55, ty + 0.6, tz - dist * 0.62, tx, ty + 1.2, tz);
             case "fp" -> camera(mc, tx, ty + 1.62, tz - dist * 0.55, tx, ty + 0.8, tz);
             case "near" -> camera(mc, tx - dist * 0.22, ty + 1.2, tz - dist * 0.48, tx, ty + 0.6, tz - 1);
+            case "high" -> camera(mc, tx - dist * 0.62, ty + dist * 0.8, tz, tx, ty, tz);
+            case "top" -> camera(mc, tx - dist * 0.12, ty + dist, tz, tx, ty, tz);
             default -> camera(mc, tx - dist, ty + dist * 0.28, tz, tx, ty + 0.8, tz);
         }
     }
@@ -173,11 +176,21 @@ final class Scenes {
                 cmd(mc, io.github.profetgit.havingablast.dev.House.commands(-3, (int) Y - 1, 16).toArray(new String[0]));
                 camera(mc, X, Y + 1, Z + 1, 13);
             }
+            case "fuse" -> {
+                // a TNT block the player lights with flint and steel (full 80-tick fuse, vanilla's little leap), filmed
+                // close; the player stands behind the camera, within reach
+                String p = mc.player.getGameProfile().name();
+                cmd(mc, "setblock 0 " + (int) Y + " 16 minecraft:tnt", "tp " + p + " -3.5 " + (int) Y + " 13.3 -50 30",
+                    "item replace entity " + p + " weapon.mainhand with minecraft:flint_and_steel");
+                camera(mc, X - 3.2, Y + 1.3, Z - 2.6, X, Y + 0.8, Z);
+            }
             default -> camera(mc, X, Y, Z, 16);
         }
     }
 
     static void tick(Minecraft mc, String s, int t) {
+        // the settings previews save their own captures, no film of the world
+        if (s.equals("ui")) return;
         switch (s) {
             case "tnt10", "tnt100", "tnt1000" -> {
                 if (t == 10) Director.record();
@@ -250,6 +263,10 @@ final class Scenes {
                 if (t == 10) Director.record();
                 if (t == 20) cmd(mc, String.format(Locale.ROOT, "summon tnt %.1f %d %.1f {fuse:30}", X, (int) Y, Z));
             }
+            case "fuse" -> {
+                if (t == 10) Director.record();
+                if (t == 20) Director.use(mc, new net.minecraft.core.BlockPos(0, (int) Y, 16));
+            }
             case "underwater" -> {
                 if (t == 10) Director.record();
                 if (t == 20) cmd(mc, String.format(Locale.ROOT, "summon tnt %.1f %d %.1f {fuse:30}", X, (int) Y - 5, Z));
@@ -297,9 +314,11 @@ final class Scenes {
     static long modFrames, modMicros;
 
     static void finish(Minecraft mc, String s) {
+        // the settings previews: no blast happens in the world
+        if (s.equals("ui")) return;
         if (s.equals("griefing_off")) cmd(mc, "gamerule mob_griefing true");
         if (s.equals("wither")) cmd(mc, "kill @e[type=wither]", "kill @e[type=wither_skull]");
-        if (s.equals("bed_nether") || s.equals("nether_tnt") || s.equals("end_tnt")) cmd(mc, "execute in minecraft:overworld run tp " + mc.player.getGameProfile().name() + " 0.5 " + (int) Y + " -12.5 0 0");
+        if (s.equals("fuse") || s.equals("bed_nether") || s.equals("nether_tnt") || s.equals("end_tnt")) cmd(mc, "execute in minecraft:overworld run tp " + mc.player.getGameProfile().name() + " 0.5 " + (int) Y + " -12.5 0 0");
         if (s.startsWith("repair") || NEW_SOURCES.contains(s)) {
             int n = io.github.profetgit.havingablast.client.Rebuild.rebuilt - rebuiltAtStart;
             Director.check("rebuild_animated", n > 0, n + " blocks flew back in (their updates held for the animation)");
@@ -324,7 +343,7 @@ final class Scenes {
         else Director.check("debris", captured > 0, captured + " blocks captured");
         // the mod's own render-thread time per frame, averaged over the recorded scene (budget: 0.5 ms for one TNT)
         double mean = modFrames == 0 ? 0 : modMicros / 1000.0 / modFrames;
-        double budget = s.equals("tnt1") || s.startsWith("creeper") || s.equals("house_tnt") ? 0.5 : s.equals("tnt1000") ? 4 : 2;
+        double budget = s.equals("tnt1") || s.equals("fuse") || s.startsWith("creeper") || s.equals("house_tnt") ? 0.5 : s.equals("tnt1000") ? 4 : 2;
         Director.check("frame_budget", mean < budget, String.format(Locale.ROOT, "mod %.3f ms per frame on average over %d frames (budget %.1f)", mean, modFrames, budget));
         long left = Blasts.liveCount();
         Director.check("none_left", left == 0 || s.equals("tnt1000"), left + " debris still live at the end of the scene");

@@ -68,7 +68,7 @@ tasks.withType(JavaCompile).configureEach {
 
 processResources {
     exclude 'fabric.mod.json', 'META-INF/neoforge.mods.toml'
-    def p = [version: project.version.toString(), mc: '1.20.1', mc_next: '1.21', name: props['mod.name'],
+    def p = [version: project.version.toString(), mc: '1.20.1', mc_next: '1.20.2', name: props['mod.name'],
              description: props['mod.description'], author: props['mod.author'], homepage: props['mod.homepage']]
     inputs.properties(p)
     inputs.file(buildFile)
@@ -107,3 +107,7 @@ tasks.register('publishNeoForgeCopy', Copy) {
     into file('../versions/1.20.1-neoforge/build/libs')
 }
 tasks.named('publishForTests') { finalizedBy 'publishNeoForgeCopy' }
+
+// The shared Profet settings screen, nested in the jar (tools/ProfetSettings/STATUS.md)
+ext.profetMc = '1.20.1'
+apply from: '../../../tools/ProfetSettings/mod/consumer-fg6.gradle'

@@ -60,6 +60,10 @@ public final class Director {
         //? if <1.21.2 {
         /*if (Rejoin.tick(mc)) return;
         *///?}
+        if (TITLE) {
+            title(mc);
+            return;
+        }
         if (mc.level == null || mc.player == null) return;
         if (mc.getSingleplayerServer() == null) {
             multiplayer(mc);
@@ -84,6 +88,15 @@ public final class Director {
         Entity cam = find(mc, ArmorStand.class);
         if (cam != null && mc.getCameraEntity() != cam) mc.setCameraEntity(cam);
         Scenes.tick(mc, SCENES[scene], sceneTick);
+    }
+
+    static final boolean TITLE = !System.getProperty("havingablast.demo.title", "").isEmpty();
+
+    /** -Dhavingablast.demo.title: the settings previews with no world loaded. */
+    static void title(Minecraft mc) {
+        // the first screens of a fresh game (loading, onboarding) are given ten seconds
+        if (++tick == 200) scene = 0;
+        if (scene == 0 && UiShots.done) finish(mc);
     }
 
     /** -Dhavingablast.demo.mp=<seconds>: on a server this client only watches (the server console stages the blasts). */
@@ -147,6 +160,7 @@ public final class Director {
 
     /** Called after every rendered frame. */
     public static void onFrame(Minecraft mc) {
+        if (!done && scene >= 0 && scene < SCENES.length && SCENES[scene].equals("ui")) UiShots.frame(mc);
         if (!recording || done) return;
         Path dir = OUT.resolve(SCENES[scene]);
         int n = frame++;

@@ -33,6 +33,8 @@ public final class Config {
     public int maxPendingBlocks = 200_000;
     /** Client: the cartoon explosion (debris, puff, pops). */
     public boolean visuals = true;
+    /** Client: the explosion's look: halo (smoke ring and shockwave), classic (cartoon fireball) or vanilla. */
+    public String style = "halo";
     /** Client: how big the show is, in percent (50 to 150): launch power and the size of the fireball and smoke. */
     public int intensity = 100;
     /** Client: most debris flying at once; the rest become crumbs. */

@@ -11,6 +11,7 @@ Work dirs: dev/server/.work/repair-<mc>-<loader>.
 import argparse
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -28,6 +29,9 @@ NOISE = [r"Can't keep up! Is the server overloaded"]
 SCENARIOS = "defaults_off,creeper,creeper_charged,tnt,minecart,only_own_toggle,other_sources,player_block,mixed_chain,big_crater,decor,crystal,fireball,bed,anchor,wither,restart_a"
 
 
+EXTRA: list[Path] = []  # --mods: other jars put beside ours (compatibility runs)
+
+
 def boot(work: Path, mc: str, loader: str, port: int, fresh: bool):
     if fresh:
         shutil.rmtree(work, ignore_errors=True)
@@ -40,6 +44,8 @@ def boot(work: Path, mc: str, loader: str, port: int, fresh: bool):
             "view-distance=4\nsimulation-distance=4\nspawn-protection=0\ndifficulty=easy\npause-when-empty-seconds=0\n"
             "sync-chunk-writes=false\nenable-query=false\nenable-rcon=false\n")
         shutil.copy(smoke.jar(mc, loader), work / "mods")
+        for m in EXTRA:
+            shutil.copy(m, work / "mods")
     cmd = ms.command(mc, loader, work)
     cmd = cmd[:1] + ["-Dhavingablast.test=1"] + cmd[1:]
     log = work / ("server.log" if fresh else "server2.log")
@@ -121,20 +127,29 @@ def run(mc: str, loader: str, port: int, scenarios: str):
     return ok, notes, logs[0]
 
 
+def free_port() -> int:
+    # repair jobs of one tier run side by side: fixed port numbers clashed ("server did not start")
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mc", default="26.2,26.3")
     ap.add_argument("--loader", default="fabric,quilt,neoforge,forge")
     ap.add_argument("-j", type=int, default=3)
     ap.add_argument("--only", default=SCENARIOS)
+    ap.add_argument("--mods", default="", help="comma-separated extra mod jars for every server")
     a = ap.parse_args()
+    EXTRA.extend(Path(m).resolve() for m in a.mods.split(",") if m)
     combos = [(m, l) for m in a.mc.split(",") if m for l in a.loader.split(",") if l]
 
     def one(i_combo):
         i, (m, l) = i_combo
         t = time.time()
         with ms.slots.slot("server", f"HavingABlast repair {m}-{l}"):  # machine-wide server slot (ModTest/slots.py)
-            ok, notes, log = run(m, l, 25810 + i, a.only)
+            ok, notes, log = run(m, l, free_port(), a.only)
         with ms.PRINT:
             print(f"{'PASS' if ok else 'FAIL'} {m} {l} ({time.time() - t:.0f} s)  {log}")
             for n in notes[:30]:

@@ -1,6 +1,6 @@
 package io.github.profetgit.havingablast.mixin.client;
 
-//? if >=26.2 {
+//? if >=26.1 {
 import java.util.List;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;

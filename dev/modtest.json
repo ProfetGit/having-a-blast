@@ -8,6 +8,7 @@
     "havingablast.demo.cam": "{cam}",
     "havingablast.vanilla": "{vanilla}",
     "havingablast.fx": "{fx}",
+    "havingablast.style": "{style}",
     "havingablast.demo.mp": "90",
     "modtest.tickrate": "{tickrate}"
   },
@@ -15,6 +16,7 @@
     "cam": "side",
     "vanilla": "",
     "fx": "",
+    "style": "",
     "tickrate": ""
   },
   "world": "dev/demo/.work/world-{mc}",
@@ -27,6 +29,7 @@
   "log_errors": "Having a Blast: .*(failed|cannot)",
   "scenes": [
     "tnt1",
+    "fuse",
     "tnt10",
     "tnt100",
     "tnt1000",
@@ -98,6 +101,16 @@
       "-j",
       "2"
     ],
+    "repair-26.1.2": [
+      "python3",
+      "dev/server/repairtest.py",
+      "--mc",
+      "26.1.2",
+      "--loader",
+      "fabric,quilt,neoforge,forge",
+      "-j",
+      "2"
+    ],
     "repair-1.21.11": [
       "python3",
       "dev/server/repairtest.py",
@@ -142,6 +155,7 @@
     "full": {
       "commands": [
         "repair-26.3-fabric",
+        "repair-26.1.2",
         "repair-legacy",
         "repair-1.21.11",
         "repair-1.21.1-loaders",
@@ -152,6 +166,7 @@
           "mc": [
             "26.3",
             "26.2",
+            "26.1.2",
             "1.21.11",
             "1.21.8",
             "1.21.4",
@@ -169,6 +184,15 @@
           "loader": [
             "neoforge",
             "forge"
+          ],
+          "scenes": "smoke"
+        },
+        {
+          "mc": "26.1.2",
+          "loader": [
+            "neoforge",
+            "forge",
+            "quilt"
           ],
           "scenes": "smoke"
         },
@@ -198,13 +222,15 @@
     "release": {
       "commands": [
         "repair-all",
+        "repair-26.1.2",
         "server-smoke"
       ],
       "jobs": [
         {
           "mc": [
             "26.3",
-            "26.2"
+            "26.2",
+            "26.1.2"
           ],
           "loader": [
             "fabric",
@@ -231,6 +257,11 @@
           "addons": [
             "profile"
           ]
+        },
+        {
+          "mc": "26.1.2",
+          "loader": "quilt",
+          "scenes": "all"
         },
         {
           "mc": "1.21.11",

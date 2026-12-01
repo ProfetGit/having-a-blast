@@ -29,3 +29,9 @@ dev/icon/banner_frames60/
 forge-*/build/
 forge-*/run/
 forge-*/.gradle/
+
+dev/preview/out/
+# style review renders and dropped art
+dev/art/**/review*/
+dev/art/explosions/_dropped/
+dev/art/explosions/backdrop_*.png

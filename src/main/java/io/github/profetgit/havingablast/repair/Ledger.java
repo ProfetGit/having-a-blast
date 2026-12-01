@@ -61,6 +61,8 @@ public final class Ledger extends SavedData {
         public final List<CompoundTag> decor = new ArrayList<>();
         /** Game time the decorations go back (the blocks are in and their animation has landed); -1 until then. */
         public long decorAt = -1;
+        /** The group this one was merged into; not saved (only work still running in this session follows it). */
+        Group into;
 
         Group(int id) {
             this.id = id;
@@ -95,7 +97,7 @@ public final class Ledger extends SavedData {
     static final java.util.Map<String, SavedDataType<Ledger>> TYPES = new java.util.concurrent.ConcurrentHashMap<>();
     //?}
 
-    //? if >=26.2 {
+    //? if >=26.1 {
     // One type per dimension, cached: the storage keys by the type record, and a fresh Ledger::new never equals the last.
     public static SavedDataType<Ledger> type(ServerLevel level) {
         String dim = level.dimension().identifier().toString().replace(':', '_').replace('/', '_');
@@ -107,7 +109,7 @@ public final class Ledger extends SavedData {
         return level.getDataStorage().computeIfAbsent(type(level));
     }
     //?}
-    //? if >=1.21.5 <26.2 {
+    //? if >=1.21.5 <26.1 {
     /*// One type per dimension, cached (its id is a string before 26.2).
     public static SavedDataType<Ledger> type(ServerLevel level) {
         String dim = level.dimension().identifier().toString().replace(':', '_').replace('/', '_');
@@ -159,6 +161,7 @@ public final class Ledger extends SavedData {
         }
         into.due = Math.max(into.due, from.due);
         into.decor.addAll(from.decor);
+        from.into = into;
         groups.remove(from.id);
         setDirty();
     }

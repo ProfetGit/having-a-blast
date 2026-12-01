@@ -1,6 +1,6 @@
 package io.github.profetgit.havingablast.mixin.client;
 
-//? if >=26.2 {
+//? if >=26.1 {
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.profetgit.havingablast.client.DebrisRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -20,7 +20,7 @@ public abstract class LevelRendererMixin {
     }
 }
 //?}
-//? if >=1.21.9 <26.2 {
+//? if >=1.21.9 <26.1 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.profetgit.havingablast.client.DebrisRenderer;
 import net.minecraft.client.Camera;

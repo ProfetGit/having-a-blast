@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "io.github.profetgit.havingablast.mixin",
+  "plugin": "io.github.profetgit.havingablast.CompatPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "common.ArmorStandInvoker",
@@ -9,6 +10,9 @@
     "common.BedBlockMixin",
     "common.BlockAttachedEntityMixin",
     "common.CommandsMixin",
+    "common.EoClusterMixin",
+    "common.EoCraterMixin",
+    "common.EoGlassMixin",
     "common.FallingBlockEntityMixin",
     "common.FireBlockMixin",
     "common.ItemFrameMixin",
@@ -30,6 +34,7 @@
     "client.LevelRendererMixin",
     "client.MinecraftMixin",
     "client.PrimedTntMixin",
+    "client.TntMinecartRendererMixin",
     "client.TntRendererMixin"
   ],
   "injectors": {

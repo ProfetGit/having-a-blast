@@ -60,6 +60,23 @@ final class Boom {
         double ceil0 = Double.NaN, ceil1 = Double.NaN;
 
         Params(Blast bl, ClientLevel level) {
+            this(bl, surface(bl, level), !level.getFluidState(BlockPos.containing(bl.center.x, Math.floor(bl.center.y), bl.center.z)).isEmpty());
+        }
+
+        /** The first surface at or below the centre (the crater isn't dug yet), NaN with none within 4 blocks. */
+        static double surface(Blast bl, ClientLevel level) {
+            BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
+            double gy = Double.NaN;
+            int x = (int) Math.floor(bl.center.x), z = (int) Math.floor(bl.center.z), y0 = (int) Math.floor(bl.center.y);
+            for (int y = y0; y >= y0 - 4 && Double.isNaN(gy); y--) {
+                mp.set(x, y, z);
+                var st = level.getBlockState(mp);
+                if (!st.isAir() && !st.getCollisionShape(level, mp).isEmpty()) gy = y + st.getCollisionShape(level, mp).max(net.minecraft.core.Direction.Axis.Y);
+            }
+            return gy;
+        }
+
+        Params(Blast bl, double gy, boolean wet) {
             RandomSource r = RandomSource.create(bl.seed ^ 0x2545F4914F6CDD1DL);
             float sc = scale(bl);
             // mushroom: two stem puffs, a ring of cap puffs and one on top
@@ -113,17 +130,8 @@ final class Boom {
                 e[o + 4] = 12 + r.nextFloat() * 10;
                 e[o + 5] = r.nextFloat() * 6.28f;
             }
-            // the ground the shockwave runs over: the first surface at or below the centre (the crater isn't dug yet)
-            BlockPos.MutableBlockPos mp = new BlockPos.MutableBlockPos();
-            double gy = Double.NaN;
-            int x = (int) Math.floor(bl.center.x), z = (int) Math.floor(bl.center.z), y0 = (int) Math.floor(bl.center.y);
-            for (int y = y0; y >= y0 - 4 && Double.isNaN(gy); y--) {
-                mp.set(x, y, z);
-                var st = level.getBlockState(mp);
-                if (!st.isAir() && !st.getCollisionShape(level, mp).isEmpty()) gy = y + st.getCollisionShape(level, mp).max(net.minecraft.core.Direction.Axis.Y);
-            }
-            mp.set(x, y0, z);
-            water = !level.getFluidState(mp).isEmpty();
+            // the ground the shockwave runs over
+            water = wet;
             ground = !water && !Double.isNaN(gy) && bl.center.y - gy < 2.5;
             groundY = ground ? gy + 0.03 : bl.center.y;
         }
@@ -221,8 +229,15 @@ final class Boom {
         POOFS.addLast(new float[] {(float) x, (float) y, (float) z, size, Blasts.ticks});
     }
 
+    /** One soft poof tp ticks after it appeared. */
+    static void poof(Writer w, double x, double y, double z, float size, float tp, ClientLevel level) {
+        if (tp < 0 || tp > 8) return;
+        int env = DebrisRenderer.lightAt(level, x, y + 0.3, z);
+        w.frame(x, y + tp * 0.03f, z, 0.05f, size * 0.75f, DUST_PUFF + dustFrame(tp / 8), false, SMOKE, LightCoordsUtil.withBlock(env, Math.max(LightCoordsUtil.block(env), 8)));
+    }
+
     /** Submits every blast's effect for this frame in one geometry batch. */
-    static void submit(float now, Vec3 cam, Quaternionf camRot, PoseStack ps, SubmitNodeCollector c, ClientLevel level) {
+    static void submit(float now, Vec3 cam, Quaternionf camRot, PoseStack ps, SubmitNodeCollector c, ClientLevel level, double[][] fuses) {
         RenderType type = Sprites.type();
         if (type == null) return;
         final Quaternionf rot = new Quaternionf(camRot);
@@ -244,22 +259,70 @@ final class Boom {
         Compat.geometry(c, ps, type, (pose, vc) -> {
             long t0 = System.nanoTime();
             Writer w = new Writer(vc, pose.pose(), pose.transformNormal(0, 1, 0, new Vector3f()), rot, cx, cy, cz);
-            for (float[] p : POOFS) {
-                float tp = now - p[4];
-                if (tp < 0 || tp > 8) continue;
-                int env = DebrisRenderer.lightAt(level, p[0], p[1] + 0.3, p[2]);
-                w.frame(p[0], p[1] + tp * 0.03f, p[2], 0.05f, p[3] * 0.75f, DUST_PUFF + dustFrame(tp / 8), false, SMOKE, LightCoordsUtil.withBlock(env, Math.max(LightCoordsUtil.block(env), 8)));
-            }
+            fuses(w, fuses);
+            for (float[] p : POOFS) poof(w, p[0], p[1], p[2], p[3], now - p[4], level);
             for (Blast b : Blasts.blasts) {
                 if (Float.isNaN(b.t0) || b.fx == null) continue;
                 float t = now - b.t0;
                 double d2 = b.center.distanceToSqr(cx, cy, cz);
                 if (d2 > 192 * 192) continue;
-                if (t <= LIFE + 4) draw(w, b, b.fx, t, level, d2 > liteBeyond);
+                if (t <= LIFE + 4 && !Styles.vanilla() && (b.fx.water || !Styles.active())) draw(w, b, b.fx, t, level, d2 > liteBeyond);
                 if (w.aftermath < MAX_AFTERMATH) aftermath(w, b, t, level);
             }
             DebrisRenderer.spentNanos += System.nanoTime() - t0;
         });
+        Styles.submit(now, rot, cx, cy, cz, ps, c, level);
+    }
+
+    /** Fuse sparkle frames (row 1, cols 3-5): a sparkle, an eight-point twinkle, a small one; the order they flicker in. */
+    static final int SPARKLE = 3;
+    static final int[] TWINKLE = {0, 1, 0, 2, 1, 0, 2, 0};
+    /** Fuse sparks per tick at most, their longest life in ticks, their fall in blocks per tick squared. */
+    static final float SPARK_RATE = 4, SPARK_LIFE = 5, SPARK_FALL = 0.02f;
+    static final int MAX_FUSES = 64;
+
+    /** The sparklers on lit fuses (Anticipation): the 64 within 64 blocks at most. */
+    static void fuses(Writer w, double[][] fuses) {
+        int n = 0;
+        for (double[] f : fuses) {
+            double dx = f[0] - w.cx, dy = f[1] - w.cy, dz = f[2] - w.cz;
+            if (dx * dx + dy * dy + dz * dz > 64 * 64) continue;
+            if (++n > MAX_FUSES) return;
+            fuse(w, f);
+        }
+    }
+
+    /**
+     * One lit fuse: a twinkling star on the tip, spitting sparks that fly out, fall and cool from white to orange,
+     * thicker as the TNT panics, right up to the bang.
+     */
+    static void fuse(Writer w, double[] f) {
+        double x0 = f[0], y0 = f[1], z0 = f[2];
+        float mx = (float) f[3], my = (float) f[4], mz = (float) f[5], a = (float) f[6], fuse = (float) f[7];
+        int seed = (int) f[8];
+        int fr = TWINKLE[Math.floorMod((int) (a * 0.9f) + seed, TWINKLE.length)];
+        // drawn toward the camera, so its own block (swollen to 1.5 wide at the end) never hides its lower half
+        w.billboard(x0, y0 + 0.12, z0, 0.95f, 1, 1, SPARKLE + fr, 1, 0, WHITE, LightCoordsUtil.FULL_BRIGHT);
+        int i0 = Math.max(0, (int) Math.ceil((a - SPARK_LIFE) * SPARK_RATE)), i1 = (int) Math.floor(a * SPARK_RATE);
+        for (int i = i0; i <= i1; i++) {
+            float e = a - i / SPARK_RATE;
+            float born = fuse + e;
+            if (e < 0) continue;
+            long h = seed * 0x9E3779B97F4A7C15L + i * 0xC2B2AE3D27D4EB4FL;
+            h = (h ^ (h >>> 31)) * 0xBF58476D1CE4E5B9L;
+            h ^= h >>> 29;
+            float r0 = (h & 0xFFFF) / 65536f, r1 = ((h >>> 16) & 0xFFFF) / 65536f, r2 = ((h >>> 32) & 0xFFFF) / 65536f, r3 = ((h >>> 48) & 0xFFFF) / 65536f;
+            if (r0 > 0.5f + 0.5f * Anticipation.panic(born)) continue;
+            float life = 2.5f + 2.5f * r1;
+            if (e > life) continue;
+            float u = e / life;
+            double th = r2 * Math.PI * 2;
+            float up = -0.2f + 1.2f * r3, hor = (float) Math.sqrt(1 - up * up), sp = 0.08f + 0.1f * ((r1 * 7.31f) % 1f);
+            float vx = (float) Math.cos(th) * hor * sp, vy = up * sp, vz = (float) Math.sin(th) * hor * sp;
+            double x = x0 - mx * e + vx * e, y = y0 + 0.12 - my * e + vy * e - 0.5 * SPARK_FALL * e * e, z = z0 - mz * e + vz * e;
+            int col = u < 0.25f ? lerp(WHITE, YELLOW, u / 0.25f) : lerp(YELLOW, ORANGE, (u - 0.25f) / 0.75f);
+            w.streak(x, y, z, vx, vy - SPARK_FALL * e, vz, 0.3f * (1 - 0.5f * u) + 0.06f, 0.5f * (1 - 0.4f * u), col);
+        }
     }
 
     static void draw(Writer w, Blast bl, Params p, float t, ClientLevel level, boolean lite) {
@@ -384,7 +447,7 @@ final class Boom {
     }
 
     /** Writes sprite quads: camera-facing billboards, velocity-aligned streaks and flat or facing rings. */
-    static final class Writer {
+    static class Writer {
         final VertexConsumer vc;
         final Matrix4f m;
         final Vector3f n;

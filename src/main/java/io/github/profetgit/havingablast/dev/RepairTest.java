@@ -137,8 +137,8 @@ public final class RepairTest {
                 Y = 105;
                 prefix = "execute in minecraft:the_nether run ";
             }
-            boolean creeperOn = !name.equals("defaults_off") && !name.equals("tnt") && !name.equals("minecart");
-            boolean tntOn = name.equals("tnt") || name.equals("minecart") || name.equals("mixed_chain") || name.equals("other_sources") || name.equals("big_crater");
+            boolean creeperOn = !name.equals("defaults_off") && !name.equals("tnt") && !name.equals("minecart") && !name.equals("eo");
+            boolean tntOn = name.equals("tnt") || name.equals("minecart") || name.equals("mixed_chain") || name.equals("other_sources") || name.equals("big_crater") || name.equals("eo");
             if (name.equals("only_own_toggle")) {
                 creeperOn = true;
                 tntOn = false;
@@ -178,6 +178,13 @@ public final class RepairTest {
                         for (int i = 0; i < 12; i++) c(set(x - 3 + (i % 4) * 4, Y + (i / 4) - 1, z + 10 + (i % 3) * 5, "tnt"));
                         tntSpots.clear();
                         for (int i = 0; i < 12; i++) tntSpots.add((x - 3 + (i % 4) * 4) + "," + (Y + (i / 4) - 1) + "," + (z + 10 + (i % 3) * 5) + " ");
+                    }
+                    if (name.equals("eo")) {
+                        // not in the default list: needs Explosion Overhaul (repairtest.py --mods). Two TNT blocks it
+                        // feeds into the blast (used up) and a glass wall it shatters from afar, ticks later.
+                        c(set(x + 2, Y, z - 2, "tnt"), set(x + 5, Y, z - 2, "tnt"), fill(x - 4, Y, z + 10, x + 12, Y + 3, z + 10, "glass"));
+                        usedUp.add((x + 2) + "," + Y + "," + (z - 2) + " ");
+                        usedUp.add((x + 5) + "," + Y + "," + (z - 2) + " ");
                     }
                     if (name.equals("anchor")) {
                         c(set(x + 3, Y, z - 2, "respawn_anchor[charges=4]"));
@@ -220,6 +227,10 @@ public final class RepairTest {
                     int broken = diff(level, snap).size();
                     int items = items(level);
                     boolean repairs = expectsRepair();
+                    if (name.equals("eo")) {
+                        long glass = diff(level, snap).stream().filter(s -> s.contains("minecraft:glass}")).count();
+                        check(name, "glass_broken", glass > 0, glass + " glass blocks of the far wall shattered");
+                    }
                     check(name, "blast", broken > 0, broken + " positions changed by the blast");
                     if (repairs) check(name, "no_drops", items == 0, items + " item entities after the blast (drops are held back for the repair)" + (items > 0 ? ": " + itemKinds(level) : ""));
                     else check(name, "vanilla_drops", items > 0, items + " item entities after the blast (not repaired: vanilla drops)");
@@ -349,7 +360,7 @@ public final class RepairTest {
 
         void trigger(ServerLevel level) {
             switch (name) {
-                case "tnt", "only_own_toggle" -> c(summon("tnt", x + 3.5, Y, z - 1.5, "{fuse:5}"));
+                case "tnt", "only_own_toggle", "eo" -> c(summon("tnt", x + 3.5, Y, z - 1.5, "{fuse:5}"));
                 case "minecart" -> c(summon("tnt_minecart", x + 3.5, Y + 1, z - 3.5, "{fuse:5}"));
                 case "big_crater" -> {
                     Repair.tickNanosMax = Repair.tickNanosTotal = Repair.tickCount = 0;
