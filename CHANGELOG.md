@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.12 — 2026-12-02
+
+- Fixed: on Minecraft 1.20.1 the explosion's smoke cloud never showed (only the shockwave and flying blocks). It now plays like on the other versions.
+
 ## 0.2.11 — 2026-12-01
 
 - Now also runs on Minecraft Java 26.1.2 (Fabric, Quilt, NeoForge and Forge).
