@@ -241,6 +241,10 @@ final class Boom {
         RenderType type = Sprites.type();
         if (type == null) return;
         final Quaternionf rot = new Quaternionf(camRot);
+        // before 1.21 the camera's +x is screen left and +z points away: every facing sprite was back-face culled
+        //? if <1.21 {
+        /*rot.rotateY((float) Math.PI);
+        *///?}
         final double cx = cam.x, cy = cam.y, cz = cam.z;
         // level of detail: the FULL nearest live blasts get the whole effect, the rest a lighter one
         int live = 0;

@@ -187,12 +187,7 @@ public final class Styles {
 
     private static RenderType texture(Identifier tex, NativeImage img) {
         Minecraft.getInstance().getTextureManager().register(tex, new DynamicTexture(() -> "havingablast fx", img));
-        // 1.20.1's entityCutout culls back faces and the flipbook's upright card was drawn as one (Forge 1.20.1 report: only the shockwave showed)
-        //? if <1.21 {
-        /*return RenderTypes.entityCutoutNoCull(tex);
-        *///?} else {
         return RenderTypes.entityCutout(tex);
-        //?}
     }
 
     /** The frame showing at tick t, given each frame's start tick (and the end of the last one). */

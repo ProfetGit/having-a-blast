@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.13 — 2026-12-02
+
+- Fixed: on Minecraft 1.20.1 the **Classic** explosion style showed only the shockwave and flying blocks. The fireball, smoke, sparks and bubbles now show, and so do the sparkler on lit TNT and the little dust puffs.
+
 ## 0.2.12 — 2026-12-02
 
 - Fixed: on Minecraft 1.20.1 the explosion's smoke cloud never showed (only the shockwave and flying blocks). It now plays like on the other versions.
