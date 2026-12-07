@@ -286,5 +286,79 @@
         }
       ]
     }
+  },
+  "select": {
+    "scenes": {
+      "src/main/java/**/client/Compat.java": [
+        "tnt1",
+        "tnt100",
+        "cave",
+        "underwater",
+        "repair"
+      ],
+      "src/main/java/**/client/DebrisRenderer.java": [
+        "tnt1",
+        "tnt100",
+        "tnt1000",
+        "cave",
+        "underwater",
+        "repair"
+      ],
+      "src/main/java/**/mixin/common/BlockAttachedEntityMixin.java": [
+        "repair",
+        "house_tnt"
+      ],
+      "src/main/java/**/demo/Director.java": [],
+      "src/main/java/**/demo/UiShots.java": [],
+      "src/main/java/**/dev/RepairTest.java": [],
+      "src/main/java/**/client/PvScene.java": [],
+      "src/main/java/**/client/config/BlastConfigScreen.java": [],
+      "src/main/java/**/client/config/BlastSettings.java": [],
+      "src/main/java/**/repair/RepairCommand.java": [],
+      "src/main/java/**/Config.java": [
+        "repair",
+        "griefing_off"
+      ],
+      "src/main/java/**/repair/Kind.java": [
+        "repair",
+        "repair_tnt",
+        "house_tnt",
+        "sources",
+        "wither",
+        "anchor",
+        "bed_nether",
+        "griefing_off"
+      ],
+      "src/main/java/**/repair/Repair.java": [
+        "repair",
+        "repair_tnt",
+        "house_tnt",
+        "sources",
+        "wither",
+        "anchor",
+        "bed_nether",
+        "griefing_off"
+      ],
+      "src/main/java/**/mixin/common/ServerExplosionMixin.java": [
+        "repair",
+        "repair_tnt",
+        "house_tnt",
+        "sources",
+        "wither",
+        "anchor",
+        "bed_nether",
+        "griefing_off",
+        "tnt1",
+        "tnt100"
+      ],
+      "src/main/java/**/client/Blasts.java": [
+        "tnt1",
+        "tnt100",
+        "tnt1000",
+        "repair",
+        "far",
+        "window_noise"
+      ]
+    }
   }
 }

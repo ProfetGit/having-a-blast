@@ -8,7 +8,7 @@
 - **Blocks you can follow.** The blasted blocks fly out on real arcs, tumble, squash and bounce where they land, then pop one after another into their drops.
 - **Wind-up.** Lit TNT plays a cartoon fuse: it hops, rattles and gulps itself bigger with a sparkler on top. Creepers swell further.
 - **Live previews.** Every setting shows what it does, right in the settings screen.
-- **Auto repair** for creeper, TNT, bed, respawn anchor, end crystal, ghast fireball and wither blasts. Each has its own switch, and all are off by default. After a delay the hole rebuilds itself, bottom row first, with the blocks hopping back out of the ground.
+- **Auto repair** for creeper, TNT, bed, respawn anchor, end crystal, ghast fireball and wither blasts, plus an "other explosions" switch for modded and unlisted blasts. Each has its own switch, and all are off by default. After a delay the hole rebuilds itself, bottom row first, with the blocks hopping back out of the ground.
 - **Nothing lost, nothing duplicated.** Blocks that will be repaired drop nothing, chests keep their contents, item frames, paintings and armor stands come back items and all, and a block you placed in the hole is never overwritten.
 - **Works on any server.** The visuals are client-side, so they show on vanilla servers and Realms too.
 - **Light.** Built for 60 fps and above, even with a hundred TNT going off at once.
@@ -27,7 +27,7 @@ Open them with the copper golem button in the game menu, in Mod Menu (Fabric, Qu
 
 For operators, on a server with the mod:
 
-- `/havingablast repair <creeper|tnt|bed|anchor|crystal|fireball|wither> [true|false]`: turn repair on or off for one explosion type.
+- `/havingablast repair <creeper|tnt|bed|anchor|crystal|fireball|wither|other> [true|false]`: turn repair on or off for one explosion type.
 - `/havingablast repair delay [seconds]`: how long after the blast the rebuild starts.
 - `/havingablast repair speed [percent]`: how fast the hole rebuilds (25 to 400, default 100).
 - `/havingablast repair status`: what's switched on and how many blocks are waiting.

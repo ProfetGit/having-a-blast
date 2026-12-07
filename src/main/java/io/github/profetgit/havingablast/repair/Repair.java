@@ -47,8 +47,7 @@ public final class Repair {
         final ServerLevel level;
         final Ledger ledger;
         final Ledger.Group group;
-        final LongOpenHashSet seen = new LongOpenHashSet();
-        final LongOpenHashSet primed = new LongOpenHashSet();
+        final LongOpenHashSet seen, primed;
         final Recording outer;
         /** Drops are held back only while blocks break: mobs the blast kills drop their loot as usual. */
         boolean blockPass;
@@ -57,6 +56,8 @@ public final class Repair {
         boolean deferred;
         /** TNT removed now was fed into the blast: used up, like primed TNT. */
         boolean consuming;
+        /** A blast inside a repairing one that doesn't repair on its own: it records into the outer group and closes nothing. */
+        boolean nested;
         Later later;
 
         Recording(ServerLevel level, Ledger ledger, Ledger.Group group, Recording outer) {
@@ -64,6 +65,18 @@ public final class Repair {
             this.ledger = ledger;
             this.group = group;
             this.outer = outer;
+            seen = new LongOpenHashSet();
+            primed = new LongOpenHashSet();
+        }
+
+        Recording(Recording outer) {
+            level = outer.level;
+            ledger = outer.ledger;
+            group = outer.group;
+            this.outer = outer;
+            seen = outer.seen;
+            primed = outer.primed;
+            nested = true;
         }
     }
 
@@ -86,7 +99,7 @@ public final class Repair {
     /** Set while this mod puts blocks back, so its own changes aren't recorded. */
     static boolean restoring;
     static boolean warnedCap;
-    static Object configFor;
+    static java.nio.file.Path configFor;
     /** Counters for the tests. */
     public static int recordedTotal, restoredTotal, skippedTotal, suppressedDrops;
 
@@ -97,10 +110,18 @@ public final class Repair {
 
     /** ServerExplosion.explode, start: the whole blast is recorded (entity pass, block pass and the fire it starts). */
     public static void beginExplosion(ServerLevel level, Entity direct, net.minecraft.world.phys.Vec3 center) {
+        beginExplosion(level, direct, center, true);
+    }
+
+    /** breaks: the blast can destroy blocks (not KEEP or a wind charge's TRIGGER_BLOCK); only the "other" kind needs it. */
+    public static void beginExplosion(ServerLevel level, Entity direct, net.minecraft.world.phys.Vec3 center, boolean breaks) {
         Kind kind = Kind.of(direct);
+        if (kind == Kind.OTHER && !breaks) kind = null;
         if (kind == null || !kind.enabled()) {
-            // a blast that doesn't repair still marks its place in the stack, so the matching end closes nothing
-            CURRENT.set(new Recording(level, null, null, CURRENT.get()));
+            // a blast that doesn't repair still marks its place in the stack, so the matching end closes nothing;
+            // inside a repairing blast it records into that one's group instead (a modded bomb the creeper set off)
+            Recording o = active(level);
+            CURRENT.set(o != null ? new Recording(o) : new Recording(level, null, null, CURRENT.get()));
             return;
         }
         Ledger ledger = Ledger.of(level);
@@ -118,7 +139,7 @@ public final class Repair {
     public static void endExplosion(Level level) {
         Recording r = CURRENT.get();
         if (r == null || r.level != level) return;
-        if (r.ledger == null) CURRENT.set(r.outer);
+        if (r.ledger == null || r.nested) CURRENT.set(r.outer);
         else finish(r);
     }
 
@@ -363,10 +384,12 @@ public final class Repair {
     }
 
     static boolean tickTimed(ServerLevel level) {
-        if (configFor != level.getServer()) {
-            // the server's own config file (config/havingablast.json in its directory), read once per server
-            configFor = level.getServer();
-            Config.load(level.getServer().getServerDirectory());
+        java.nio.file.Path dir = level.getServer().getServerDirectory();
+        if (!dir.equals(configFor)) {
+            // the server's own config file (config/havingablast.json in its directory), read once per server directory;
+            // the path is kept, not the server, so a closed world isn't held in memory
+            configFor = dir;
+            Config.load(dir);
         }
         Ledger l = Ledger.of(level);
         if (l.groups.isEmpty()) return false;

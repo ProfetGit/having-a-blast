@@ -79,6 +79,8 @@ public final class BlastConfigScreen extends OptionsSubScreen {
                 c.fireballRepair, v -> c.fireballRepair = v),
             OptionInstance.createBoolean("Wither damage repairs", OptionInstance.cachedConstantTooltip(Component.literal("The wither's spawn blast, its skulls and the blocks it breaks when hurt. Off by default.")),
                 c.witherRepair, v -> c.witherRepair = v),
+            OptionInstance.createBoolean("Other explosions repair", OptionInstance.cachedConstantTooltip(Component.literal("Explosions from other mods and anything not listed above. Off by default.")),
+                c.otherRepair, v -> c.otherRepair = v),
             new OptionInstance<>("Repair delay", OptionInstance.cachedConstantTooltip(Component.literal("Seconds from the blast until the rebuild starts.")),
                 (caption, v) -> Component.literal("Repair delay: " + v + " s"), new OptionInstance.IntRange(1, 300), Math.max(1, c.repairDelaySeconds), v -> c.repairDelaySeconds = v),
             new OptionInstance<>("Repair speed", OptionInstance.cachedConstantTooltip(Component.literal("How fast the hole rebuilds. 100%: a small hole in about 2 s, a big one at up to 64 blocks a tick.")),

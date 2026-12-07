@@ -64,6 +64,10 @@ public final class Director {
             title(mc);
             return;
         }
+        if (LEAVE) {
+            leave(mc);
+            return;
+        }
         if (mc.level == null || mc.player == null) return;
         if (mc.getSingleplayerServer() == null) {
             multiplayer(mc);
@@ -88,6 +92,25 @@ public final class Director {
         Entity cam = find(mc, ArmorStand.class);
         if (cam != null && mc.getCameraEntity() != cam) mc.setCameraEntity(cam);
         Scenes.tick(mc, SCENES[scene], sceneTick);
+    }
+
+    static final boolean LEAVE = !System.getProperty("havingablast.demo.leave", "").isEmpty();
+    static int leaveTick;
+
+    /** -Dhavingablast.demo.leave: closes the world after 5 s and idles on the title screen for 40 s (memory-retention probe). */
+    static void leave(Minecraft mc) {
+        if (mc.level == null && leaveTick == 0) return;
+        leaveTick++;
+        //? if >=1.21.9 {
+        if (leaveTick == 100) {
+            mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal("leave probe"));
+            System.out.println("[habdemo] left the world");
+        }
+        //?}
+        if (leaveTick == 900) {
+            done = true;
+            drainUntil = 0;
+        }
     }
 
     static final boolean TITLE = !System.getProperty("havingablast.demo.title", "").isEmpty();

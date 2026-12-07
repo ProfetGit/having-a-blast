@@ -65,7 +65,7 @@ final class UiShots {
             k().tntRepair = true;
             k().repairAnimation = false;
         });
-        String[] kinds = {"creeper", "tnt", "bed", "anchor", "crystal", "fireball", "wither"};
+        String[] kinds = {"creeper", "tnt", "bed", "anchor", "crystal", "fireball", "wither", "other"};
         for (String n : kinds) {
             String kind = "repair." + (n.equals("wither") ? "skull" : n);
             add(n, n + "Repair", kind, () -> repair(n));
@@ -101,6 +101,7 @@ final class UiShots {
             case "anchor" -> k().anchorRepair = true;
             case "crystal" -> k().crystalRepair = true;
             case "fireball" -> k().fireballRepair = true;
+            case "other" -> k().otherRepair = true;
             default -> k().witherRepair = true;
         }
     }
@@ -113,7 +114,7 @@ final class UiShots {
         c.maxDebris = d.maxDebris;
         c.pops = d.pops;
         c.repairAnimation = d.repairAnimation;
-        c.creeperRepair = c.tntRepair = c.bedRepair = c.anchorRepair = c.crystalRepair = c.fireballRepair = c.witherRepair = false;
+        c.creeperRepair = c.tntRepair = c.bedRepair = c.anchorRepair = c.crystalRepair = c.fireballRepair = c.witherRepair = c.otherRepair = false;
         c.repairDelaySeconds = d.repairDelaySeconds;
         c.repairSpeed = d.repairSpeed;
     }

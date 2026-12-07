@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * /havingablast repair creeper|tnt|bed|anchor|crystal|fireball|wither [true|false], delay [seconds], speed [percent],
+ * /havingablast repair creeper|tnt|bed|anchor|crystal|fireball|wither|other [true|false], delay [seconds], speed [percent],
  * status, now. Operators only. There is no real game
  * rule: 26.x syncs game rule values to clients, and an unknown rule could break vanilla clients on a modded server.
  */

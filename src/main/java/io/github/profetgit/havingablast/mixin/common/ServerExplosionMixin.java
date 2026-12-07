@@ -17,7 +17,7 @@ public abstract class ServerExplosionMixin {
     @Inject(method = "explode", at = @At("HEAD"))
     private void havingablast$begin(CallbackInfoReturnable<Integer> cir) {
         ServerExplosion ex = (ServerExplosion) (Object) this;
-        Repair.beginExplosion(ex.level(), ex.getDirectSourceEntity(), ex.center());
+        Repair.beginExplosion(ex.level(), ex.getDirectSourceEntity(), ex.center(), ex.getBlockInteraction().name().startsWith("DESTROY"));
     }
 
     @Inject(method = "explode", at = @At("RETURN"))
@@ -69,10 +69,14 @@ public abstract class ServerExplosionMixin {
     @org.spongepowered.asm.mixin.Final
     private double z;
 
+    @Shadow
+    @org.spongepowered.asm.mixin.Final
+    private Explosion.BlockInteraction blockInteraction;
+
     @Inject(method = "explode", at = @At("HEAD"))
     private void havingablast$begin(CallbackInfo ci) {
         Explosion ex = (Explosion) (Object) this;
-        if (level instanceof ServerLevel sl) Repair.beginExplosion(sl, ex.getDirectSourceEntity(), ex.center());
+        if (level instanceof ServerLevel sl) Repair.beginExplosion(sl, ex.getDirectSourceEntity(), ex.center(), blockInteraction.name().startsWith("DESTROY"));
     }
 
     @Inject(method = "finalizeExplosion", at = @At("HEAD"))

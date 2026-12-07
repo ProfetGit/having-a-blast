@@ -58,6 +58,7 @@ public final class BlastSettings {
             bool("fireballRepair", "Fireball blasts repair", "Ghast fireballs, and the fire they start.", c -> c.fireballRepair, (c, v) -> c.fireballRepair = v).preview("repair.fireball"),
             bool("witherRepair", "Wither damage repairs", "The wither's spawn blast, its skulls and the blocks it breaks when hurt.", c -> c.witherRepair,
                 (c, v) -> c.witherRepair = v).preview("repair.skull"),
+            bool("otherRepair", "Other explosions repair", "Explosions from other mods and anything not listed above.", c -> c.otherRepair, (c, v) -> c.otherRepair = v).preview("repair.other"),
             range("repairDelaySeconds", "Repair delay", "Seconds from the blast until the rebuild starts.", 1, 300, c -> c.repairDelaySeconds,
                 (c, v) -> c.repairDelaySeconds = v).format(v -> v + " s").preview("delay"),
             range("repairSpeed", "Repair speed", "How fast the hole rebuilds. 100%: a small hole in about 2 s.", 25, 400, c -> c.repairSpeed, (c, v) -> c.repairSpeed = v)

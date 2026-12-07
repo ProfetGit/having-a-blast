@@ -25,6 +25,8 @@ public final class Config {
     public boolean fireballRepair = false;
     /** The wither's blasts, skulls and the blocks it breaks when hurt repair themselves. */
     public boolean witherRepair = false;
+    /** Block-breaking explosions that are none of the above (other mods, Sulfur Cubes, the dragon respawn crystals) repair themselves. */
+    public boolean otherRepair = false;
     /** Seconds from the blast until its repair starts. */
     public int repairDelaySeconds = 30;
     /** Rebuild speed in percent (25 to 400): 100 puts a small hole back in about 2 s and a big one at up to 64 blocks a tick. */

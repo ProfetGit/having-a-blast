@@ -26,7 +26,7 @@ ms = smoke.ms
 # The bed scenario force-loads fresh Nether chunks: under a busy machine their generation alone stalls the server for a
 # couple of seconds. The rebuild's own cost is measured separately (big_crater/server_cost).
 NOISE = [r"Can't keep up! Is the server overloaded"]
-SCENARIOS = "defaults_off,creeper,creeper_charged,tnt,minecart,only_own_toggle,other_sources,player_block,mixed_chain,big_crater,decor,crystal,fireball,bed,anchor,wither,restart_a"
+SCENARIOS = "defaults_off,creeper,creeper_charged,tnt,minecart,only_own_toggle,other_sources,player_block,mixed_chain,big_crater,decor,crystal,fireball,bed,anchor,wither,other,other_off,other_entity,nested,restart_a"
 
 
 EXTRA: list[Path] = []  # --mods: other jars put beside ours (compatibility runs)

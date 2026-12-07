@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.17 — 2026-12-07
+
+- New: an **Other explosions** repair switch (off by default; `/havingablast repair other true`). It covers block-breaking blasts that are none of the listed kinds: other mods' explosions, the Sulfur Cube, and the End dragon respawn spikes. Until now those were never repaired.
+- Fixed: a blast the repair doesn't cover, set off inside one it does (a modded bomb a creeper triggers), left its holes inside the repaired crater. They now go back with the crater.
+- Fixed: leaving a world kept that world's server in memory until the next world was opened, even with every repair switch off.
+- Fixed: the game crashing at startup with Sodium Dynamic Lights on 1.20.1 (Fabric and Forge). That mod replaces how paintings and item frames update, and one of our repair hooks there was required; it now steps aside. With Sodium Dynamic Lights installed, a frame or painting whose wall breaks after the blast drops as in vanilla instead of joining the repair.
+- Fixed: the game refusing to start on Fabric and Quilt with an older Fabric Loader, which is common in 1.20.1 and 1.21 modpacks. The mod and its bundled settings library now work with Fabric Loader 0.15.0 or newer on those versions.
+- Made the mod safer next to dynamic-light mods (Sodium Dynamic Lights, LambDynamicLights, Cheap Lighting and similar). Each spot's light is now looked up once per frame instead of many times, which avoids stutter in big explosions while those mods are installed. If a light mod ever fails inside that lookup, the explosion effects switch to plain light for the rest of the session instead of crashing the game.
+- Forge 1.20.1 and 1.21.1 now carry the same, newer settings screen as every other version.
+
 ## 0.2.13 — 2026-12-02
 
 - Fixed: on Minecraft 1.20.1 the **Classic** explosion style showed only the shockwave and flying blocks. The fireball, smoke, sparks and bubbles now show, and so do the sparkler on lit TNT and the little dust puffs.

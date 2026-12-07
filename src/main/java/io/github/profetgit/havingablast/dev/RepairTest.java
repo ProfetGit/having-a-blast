@@ -44,7 +44,7 @@ public final class RepairTest {
     }
 
     static final String[] ALL = {"defaults_off", "creeper", "creeper_charged", "tnt", "minecart", "only_own_toggle", "other_sources", "player_block", "mixed_chain", "big_crater", "decor",
-        "crystal", "fireball", "bed", "anchor", "wither", "restart_a"};
+        "crystal", "fireball", "bed", "anchor", "wither", "other", "other_off", "other_entity", "nested", "restart_a"};
     static final int Y = -60, DELAY = 2;
     static final List<String> queue = new ArrayList<>();
     static Scenario cur;
@@ -146,11 +146,12 @@ public final class RepairTest {
             if (name.equals("restart_b")) {
                 creeperOn = true;
             }
-            boolean single = List.of("crystal", "fireball", "bed", "anchor", "wither").contains(name);
+            boolean single = List.of("crystal", "fireball", "bed", "anchor", "wither", "other", "other_entity", "nested").contains(name);
             for (Kind k : Kind.values()) k.set(false);
             Config.get().creeperRepair = creeperOn && !single;
+            if (name.equals("nested")) Config.get().creeperRepair = true;
             Config.get().tntRepair = tntOn;
-            if (single) Kind.valueOf(name.toUpperCase(java.util.Locale.ROOT)).set(true);
+            if (single && !name.equals("nested")) Kind.valueOf((name.startsWith("other") ? "other" : name).toUpperCase(java.util.Locale.ROOT)).set(true);
             Config.get().repairDelaySeconds = name.equals("big_crater") ? 8 : DELAY;
             c("forceload add " + (x - 16) + " " + (z - 16) + " " + (x + 24) + " " + (z + 24));
             System.out.println("[habtest] scenario " + name + " at " + x + " " + z + " (creeper repair " + creeperOn + ", tnt repair " + tntOn + ")");
@@ -353,7 +354,7 @@ public final class RepairTest {
 
         boolean expectsRepair() {
             return switch (name) {
-                case "defaults_off", "only_own_toggle", "other_sources" -> false;
+                case "defaults_off", "only_own_toggle", "other_sources", "other_off" -> false;
                 default -> true;
             };
         }
@@ -369,6 +370,23 @@ public final class RepairTest {
                 }
                 case "other_sources" -> c(summon("end_crystal", x + 3.5, Y, z - 1.5, "{ShowBottom:0b}"), "damage @e[type=end_crystal,limit=1,sort=nearest] 1",
                     summon("fireball", x + 1.5, Y + 8, z + 2.5, "{power:[0.0,-0.4,0.0],ExplosionPower:2}"));
+                case "other", "other_off" -> level.explode(null, x + 3.5, Y, z - 1.5, 3f, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+                case "other_entity" -> {
+                    c(summon("armor_stand", x + 3.5, Y, z - 1.5, "{Marker:1b,Invisible:1b,NoGravity:1b}"));
+                    net.minecraft.world.entity.Entity src = level.getEntities((net.minecraft.world.entity.Entity) null,
+                        new AABB(x + 3, Y - 1, z - 2, x + 4, Y + 1, z - 1), e -> e instanceof net.minecraft.world.entity.decoration.ArmorStand).get(0);
+                    level.explode(src, x + 3.5, Y, z - 1.5, 3f, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+                }
+                case "nested" -> {
+                    c(summon("creeper", x + 3.5, Y, z - 1.5, "{NoAI:1b,Silent:1b,Invulnerable:1b}"));
+                    net.minecraft.world.entity.Entity outer = level.getEntities((net.minecraft.world.entity.Entity) null,
+                        new AABB(x + 3, Y - 1, z - 2, x + 4, Y + 1, z - 1), e -> e instanceof net.minecraft.world.entity.monster.Creeper).get(0);
+                    net.minecraft.world.phys.Vec3 at = new net.minecraft.world.phys.Vec3(x + 3.5, Y, z - 1.5);
+                    Repair.beginExplosion(level, outer, at);
+                    level.explode(null, x + 3.5, Y, z - 1.5, 3f, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+                    Repair.endExplosion(level);
+                    outer.discard();
+                }
                 case "creeper_charged" -> c(summon("creeper", x + 3.5, Y, z - 1.5, "{ignited:1b,NoAI:1b,powered:1b}"));
                 case "crystal" -> c(summon("end_crystal", x + 3.5, Y, z - 1.5, "{ShowBottom:0b}"), "damage @e[type=end_crystal,limit=1,sort=nearest] 1");
                 case "fireball" -> c(summon("fireball", x + 2.5, Y + 8, z + 2.5, "{Motion:[0.0,-0.8,0.0],acceleration_power:0.05d,ExplosionPower:2b}"));

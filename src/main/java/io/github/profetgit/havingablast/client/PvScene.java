@@ -22,6 +22,8 @@ public final class PvScene extends PvStage {
     private static final float SEAM = 220;
     private final Show show;
     private final Source source;
+    /** The "Other explosions" row: a TNT stands in for the blast, the other switch decides the repair. */
+    private boolean other;
     private int built = Integer.MIN_VALUE;
     private PvBlast blast;
     /** ms: the bang; the loop's end. Ticks after the bang: the repair's start. */
@@ -46,10 +48,16 @@ public final class PvScene extends PvStage {
         for (Source s : Source.values()) {
             if (s != Source.NONE) m.scene("repair." + s.name().toLowerCase(java.util.Locale.ROOT), d -> new PvScene(Show.KIND, s));
         }
+        m.scene("repair.other", d -> {
+            PvScene p = new PvScene(Show.KIND, Source.TNT);
+            p.other = true;
+            return p;
+        });
     }
 
     private boolean kindOn() {
         Config k = Config.get();
+        if (other) return k.otherRepair;
         return switch (source) {
             case TNT -> k.tntRepair;
             case CREEPER -> k.creeperRepair;
@@ -64,13 +72,13 @@ public final class PvScene extends PvStage {
 
     private static boolean anyRepair() {
         Config k = Config.get();
-        return k.tntRepair || k.creeperRepair || k.bedRepair || k.anchorRepair || k.crystalRepair || k.fireballRepair || k.witherRepair;
+        return k.tntRepair || k.creeperRepair || k.bedRepair || k.anchorRepair || k.crystalRepair || k.fireballRepair || k.witherRepair || k.otherRepair;
     }
 
     @Override
     String note() {
         if (show == Show.KIND && !kindOn()) {
-            String name = source == Source.TNT ? "TNT" : source == Source.SKULL ? "Wither" : source == Source.CREEPER ? "Creeper"
+            String name = other ? "Other explosions" : source == Source.TNT ? "TNT" : source == Source.SKULL ? "Wither" : source == Source.CREEPER ? "Creeper"
                 : source == Source.BED ? "Bed" : source == Source.ANCHOR ? "Anchor" : source == Source.CRYSTAL ? "Crystal" : "Fireball";
             return name + " repair is off: vanilla";
         }

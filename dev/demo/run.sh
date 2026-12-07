@@ -11,7 +11,7 @@
 #      resource packs and enables them, FRAMES=0 (checks only, no screenshots), CAM=side|hero|fp|near|high|top (camera),
 #      FPS=<cap> (default 120; 0 = uncapped), WIDTH/HEIGHT (default 960x540), VANILLA=1 (the mod's visuals off, for
 #      vanilla-vs-mod captures), FX=<name> (-Dhavingablast.fx, a look variant under review), STYLE=<id> (-Dhavingablast.style: halo, classic, vanilla), WORK_TAG=x (own game
-#      dir, so runs of one loader can go in parallel), SKIP_BUILD=1, SERVER=host:port (join a server; dev/demo/interop.py),
+#      dir, so runs of one loader can go in parallel), SKIP_BUILD=1, JAR=<file> (test that jar instead of the newest build), SERVER=host:port (join a server; dev/demo/interop.py),
 #      TIMEOUT=<seconds> (default 600; a vanilla client never quits by itself), PROFILE=1 (the user's profile mods;
 #      EXCLUDE=regex drops some), SHADERS=1 (its shader pack on), MP_SECONDS, PROBE_POSITIONS=1, TICKRATE=<tps>, UI=a,b / DENSE=a,b (scene "ui": settings previews, WIDTH=1920 HEIGHT=1080; TITLE=1 plays it on the title screen).
 # Exit code 1 when a check fails, the client never wrote results, or the log shows a mixin error.
@@ -29,7 +29,7 @@ GAME="$HERE/.work/game-$TARGET${WORK_TAG:+-$WORK_TAG}"
 
 [ -n "${SKIP_BUILD:-}" ] || [ "$LOADER" = vanilla ] || (cd "$ROOT" && ./gradlew --console=plain -q ":$TARGET:build" -x test)
 ARGS=()
-[ "$LOADER" = vanilla ] || ARGS+=(--jar "$(ls "$ROOT"/versions/"$TARGET"/build/libs/havingablast-*+"$TARGET".jar | sort -V | tail -1)")
+[ "$LOADER" = vanilla ] || ARGS+=(--jar "${JAR:-$(ls "$ROOT"/versions/"$TARGET"/build/libs/havingablast-*+"$TARGET".jar | sort -V | tail -1)}")
 IFS=: read -r -a M <<< "${MODS:-}"
 for m in "${M[@]}"; do [ -n "$m" ] && ARGS+=(--mod "$m"); done
 IFS=: read -r -a P <<< "${PACKS:-}"
@@ -61,7 +61,7 @@ python3 "$ROOT/../../tools/ModTest/client.py" "$VER" "$LOADER" "$OUT" --game "$G
     --log-errors 'ERROR\]: havingablast\.mixins\.json|Having a Blast: .*(failed|cannot)' \
     -D "havingablast.demo=$OUT" -D "havingablast.demo.scenes=$SCENES" -D "havingablast.demo.frames=$SHOTS" \
     -D "havingablast.demo.cam=${CAM:-side}" -D "havingablast.vanilla=${VANILLA:-}" -D "havingablast.fx=${FX:-}" -D "havingablast.style=${STYLE:-}" \
-    -D "havingablast.demo.mp=${MP_SECONDS:-90}" -D "havingablast.demo.title=${TITLE:-}" -D "havingablast.demo.ui=${UI:-}" -D "havingablast.demo.dense=${DENSE:-}" ${PROBE_POSITIONS:+-D havingablast.probe.positions=1} \
+    -D "havingablast.demo.mp=${MP_SECONDS:-90}" -D "havingablast.demo.title=${TITLE:-}" -D "havingablast.demo.leave=${LEAVE:-}" -D "havingablast.demo.ui=${UI:-}" -D "havingablast.demo.dense=${DENSE:-}" ${PROBE_POSITIONS:+-D havingablast.probe.positions=1} ${LIGHTFAIL:+-D havingablast.test.lightfail=1} \
     -D modtest.audit=1 -D "modtest.tickrate=${TICKRATE:-}" --label "HavingABlast $TARGET"
 STATUS=$?
 set -e

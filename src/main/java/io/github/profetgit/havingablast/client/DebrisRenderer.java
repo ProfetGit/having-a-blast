@@ -50,6 +50,7 @@ public final class DebrisRenderer {
         try {
             submitTimed(ps, cam, rot, c);
         } finally {
+            Compat.endFrame();
             spentNanos += System.nanoTime() - t0;
         }
     }

@@ -274,6 +274,8 @@ public final class Blasts {
             blasts.clear();
             live.clear();
             Drops.clear();
+            Boom.POOFS.clear();
+            Compat.reset();
             Rebuild.tick(mc);
             return;
         }

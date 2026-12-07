@@ -11,7 +11,8 @@ import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.entity.vehicle.minecart.MinecartTNT;
 
 /**
- * What blew up. Each kind has its own repair toggle, all off by default. The thing that exploded is used up and never
+ * What blew up. Each kind has its own repair toggle, all off by default. OTHER is every block-breaking blast whose
+ * source is none of the others (other mods, the Sulfur Cube, the dragon respawn spikes). The thing that exploded is used up and never
  * comes back (TNT, the crystal, the bed, the anchor), so a repair never hands back the ammunition.
  */
 public enum Kind {
@@ -21,7 +22,8 @@ public enum Kind {
     ANCHOR("anchor", "Respawn anchor"),
     CRYSTAL("crystal", "End crystal"),
     FIREBALL("fireball", "Ghast fireball"),
-    WITHER("wither", "Wither");
+    WITHER("wither", "Wither"),
+    OTHER("other", "Other explosions");
 
     public final String id, label;
 
@@ -34,13 +36,16 @@ public enum Kind {
     public static final ThreadLocal<Kind> BLOCK_SOURCE = new ThreadLocal<>();
 
     public static Kind of(Entity direct) {
-        if (direct == null) return BLOCK_SOURCE.get();
+        if (direct == null) {
+            Kind k = BLOCK_SOURCE.get();
+            return k != null ? k : OTHER;
+        }
         if (direct instanceof Creeper) return CREEPER;
         if (direct instanceof PrimedTnt || direct instanceof MinecartTNT) return TNT;
         if (direct instanceof EndCrystal) return CRYSTAL;
         if (direct instanceof LargeFireball) return FIREBALL;
         if (direct instanceof WitherSkull || direct instanceof WitherBoss) return WITHER;
-        return null;
+        return OTHER;
     }
 
     public boolean enabled() {
@@ -53,6 +58,7 @@ public enum Kind {
             case CRYSTAL -> c.crystalRepair;
             case FIREBALL -> c.fireballRepair;
             case WITHER -> c.witherRepair;
+            case OTHER -> c.otherRepair;
         };
     }
 
@@ -66,6 +72,7 @@ public enum Kind {
             case CRYSTAL -> c.crystalRepair = on;
             case FIREBALL -> c.fireballRepair = on;
             case WITHER -> c.witherRepair = on;
+            case OTHER -> c.otherRepair = on;
         }
     }
 

@@ -18,13 +18,57 @@ public final class Compat {
         *///?}
     }
 
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+    private static final int LIGHT_CAP = 8192;
+    private static final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap LIGHT = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+    private static net.minecraft.client.multiplayer.ClientLevel lightLevel;
+    private static boolean lightFailed;
+    private static boolean failTest = System.getProperty("havingablast.test.lightfail") != null;
+
+    static void reset() {
+        lightLevel = null;
+        LIGHT.clear();
+    }
+
     // The game's own world light lookup, so mods that add light to it (Traveler's Lantern) reach the debris too.
+    // Dynamic-light mods hook it and walk every light source on each call, so a cell is asked once per frame, and a
+    // hook that throws is given up on for the session (plain block and sky light from then on).
     static int worldLight(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.core.BlockPos pos) {
-        //? if >=26.1 {
-        return net.minecraft.util.LightCoordsUtil.getLightCoords(level, pos);
-        //?} else {
-        /*return net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos);
-        *///?}
+        if (lightFailed) return vanillaLight(level, pos);
+        if (level != lightLevel) {
+            LIGHT.clear();
+            lightLevel = level;
+        }
+        long key = pos.asLong();
+        int hit = LIGHT.getOrDefault(key, -1);
+        if (hit != -1) return hit;
+        int v;
+        try {
+            if (failTest) {
+                failTest = false;
+                throw new IllegalStateException("havingablast.test.lightfail");
+            }
+            //? if >=26.1 {
+            v = net.minecraft.util.LightCoordsUtil.getLightCoords(level, pos);
+            //?} else {
+            /*v = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos);
+            *///?}
+        } catch (Throwable t) {
+            lightFailed = true;
+            LOG.warn("[havingablast] A light lookup hook from another mod (dynamic lights?) threw; using plain block and sky light for the rest of the session", t);
+            return vanillaLight(level, pos);
+        }
+        if (LIGHT.size() >= LIGHT_CAP) LIGHT.clear();
+        LIGHT.put(key, v);
+        return v;
+    }
+
+    static void endFrame() {
+        if (!LIGHT.isEmpty()) LIGHT.clear();
+    }
+
+    private static int vanillaLight(net.minecraft.client.multiplayer.ClientLevel level, net.minecraft.core.BlockPos pos) {
+        return net.minecraft.util.LightCoordsUtil.pack(level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos), level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos));
     }
 
     static int withBlock(int packed, int block) {
