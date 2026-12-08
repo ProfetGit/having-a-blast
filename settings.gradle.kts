@@ -31,6 +31,7 @@ stonecutter {
         target("26.1.2", "fabric", "neoforge", "forge")
         target("26.2", "fabric", "neoforge", "forge")
         target("26.3", "fabric", "neoforge", "forge")
+        target("26.4", "fabric", "neoforge")
         vcsVersion = "26.3-fabric"
     }
 }

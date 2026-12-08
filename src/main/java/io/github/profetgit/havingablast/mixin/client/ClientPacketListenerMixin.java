@@ -32,7 +32,12 @@ public abstract class ClientPacketListenerMixin {
     private void havingablast$explosion(ClientboundExplodePacket packet, CallbackInfo ci) {
         //? if >=1.21.9 {
         if (Probe.ON) Probe.explosion(packet.center(), packet.radius(), packet.blockCount());
+        //? if <26.4 {
         Blasts.onExplosionPacket(packet.center(), packet.radius(), packet.blockCount(), packet.explosionParticle());
+        //?} else {
+        /*packet.explosionParticle().ifPresentOrElse(particle -> Blasts.onExplosionPacket(packet.center(), packet.radius(), packet.blockCount(), particle),
+            () -> Blasts.replacing = false);
+        *///?}
         //?}
         //? if >=1.21.2 <1.21.9 {
         /*// the packet carries no radius before 1.21.9: the big explosion particle stands for a TNT-sized blast
@@ -60,10 +65,18 @@ public abstract class ClientPacketListenerMixin {
     //? if >=1.21.2 {
     // The cartoon puff replaces vanilla's explosion sprite and the block particles sprayed in the sphere. Wrapped, not
     // redirected: Explosive Enhancement wraps the same two calls, and with it installed its puff is the one drawn.
+    //? if >=26.4 {
+    /*// 26.4 adds the explosion sprite inside a lambda: the second Optional.ifPresent (after the sound's) is skipped instead
+    @WrapOperation(method = "handleExplosion", at = @At(value = "INVOKE", ordinal = 1, target = "Ljava/util/Optional;ifPresent(Ljava/util/function/Consumer;)V"))
+    private void havingablast$explosionParticle(java.util.Optional<?> particle, java.util.function.Consumer<?> add, Operation<Void> original) {
+        if (!Blasts.replacing) original.call(particle, add);
+    }
+    *///?} else {
     @WrapOperation(method = "handleExplosion", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
     private void havingablast$explosionParticle(ClientLevel level, ParticleOptions p, double x, double y, double z, double vx, double vy, double vz, Operation<Void> original) {
         if (!Blasts.replacing) original.call(level, p, x, y, z, vx, vy, vz);
     }
+    //?}
     //?}
 
     //? if >=1.21.9 {

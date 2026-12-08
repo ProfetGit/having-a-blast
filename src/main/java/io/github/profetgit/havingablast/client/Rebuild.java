@@ -322,7 +322,11 @@ public final class Rebuild {
         double x = f.pos.getX() + 0.5, y = f.pos.getY() + 0.5, z = f.pos.getZ() + 0.5;
         if (sequence % 2 == 1) {
             level.playLocalSound(x, y, z, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 0.5f, pitch, false);
+            //? if <26.4 {
             level.playLocalSound(x, y, z, f.state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 0.55f, 0.8f + pitch * 0.15f, false);
+            //?} else {
+            /*f.state.getSounds(level).placeSound().ifPresent(s -> level.playLocalSound(x, y, z, s.value(), SoundSource.BLOCKS, 0.55f, 0.8f + pitch * 0.15f, false));
+            *///?}
         }
         Fx.crumbs(level, f.state, x, y - 0.3, z, 2);
         // a soft puff where it lands, at the base of the slot
