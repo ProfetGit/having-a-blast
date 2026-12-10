@@ -15,6 +15,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Registers /havingablast without a loader API (the same on every loader). */
 @Mixin(Commands.class)
 public abstract class CommandsMixin {
+    //? if >=26.4 {
+    /*// 26.4: Commands keeps no dispatcher; the vanilla commands are registered into the one being built
+    @Inject(method = "registerVanillaCommands", at = @At("TAIL"))
+    private static void havingablast$register(CommandDispatcher<CommandSourceStack> dispatcher, Commands.CommandSelection selection,
+            CommandBuildContext context, CallbackInfo ci) {
+        RepairCommand.register(dispatcher);
+    }
+    *///?} else {
     @Shadow
     @Final
     private CommandDispatcher<CommandSourceStack> dispatcher;
@@ -23,4 +31,5 @@ public abstract class CommandsMixin {
     private void havingablast$register(Commands.CommandSelection selection, CommandBuildContext context, CallbackInfo ci) {
         RepairCommand.register(dispatcher);
     }
+    //?}
 }
