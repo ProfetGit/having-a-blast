@@ -18,9 +18,36 @@ public final class RepairCommand {
     private RepairCommand() {
     }
 
+    // 26.4 only syncs its own argument classes to clients: a plain Brigadier one stops the world from loading
+    //? if <26.4 {
+    private static com.mojang.brigadier.arguments.ArgumentType<Boolean> bool() {
+        return BoolArgumentType.bool();
+    }
+
+    private static com.mojang.brigadier.arguments.ArgumentType<Integer> integer(int min, int max) {
+        return IntegerArgumentType.integer(min, max);
+    }
+
+    private static com.mojang.brigadier.arguments.ArgumentType<String> greedy() {
+        return com.mojang.brigadier.arguments.StringArgumentType.greedyString();
+    }
+    //?} else {
+    /*private static com.mojang.brigadier.arguments.ArgumentType<Boolean> bool() {
+        return net.minecraft.commands.arguments.BooleanArgument.bool();
+    }
+
+    private static com.mojang.brigadier.arguments.ArgumentType<Integer> integer(int min, int max) {
+        return net.minecraft.commands.arguments.IntegerArgument.integer(min, max);
+    }
+
+    private static com.mojang.brigadier.arguments.ArgumentType<String> greedy() {
+        return net.minecraft.commands.arguments.StringArgument.greedyString();
+    }
+    *///?}
+
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         if (io.github.profetgit.havingablast.dev.RepairTest.ACTIVE) {
-            d.register(Commands.literal("habtest").then(Commands.literal("run").then(Commands.argument("what", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+            d.register(Commands.literal("habtest").then(Commands.literal("run").then(Commands.argument("what", greedy()).executes(c -> {
                 io.github.profetgit.havingablast.dev.RepairTest.start(c.getSource().getServer(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "what"));
                 return 1;
             }))));
@@ -35,14 +62,14 @@ public final class RepairCommand {
             .then(repair
                 .then(Commands.literal("delay")
                     .executes(c -> say(c.getSource(), "Repair starts " + Config.get().repairDelaySeconds + " s after a blast"))
-                    .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 86400)).executes(c -> {
+                    .then(Commands.argument("seconds", integer(0, 86400)).executes(c -> {
                         Config.get().repairDelaySeconds = IntegerArgumentType.getInteger(c, "seconds");
                         Config.save();
                         return say(c.getSource(), "Repair now starts " + Config.get().repairDelaySeconds + " s after a blast");
                     })))
                 .then(Commands.literal("speed")
                     .executes(c -> say(c.getSource(), "Repair speed is " + Config.get().repairSpeed + "%"))
-                    .then(Commands.argument("percent", IntegerArgumentType.integer(25, 400)).executes(c -> {
+                    .then(Commands.argument("percent", integer(25, 400)).executes(c -> {
                         Config.get().repairSpeed = IntegerArgumentType.getInteger(c, "percent");
                         Config.save();
                         return say(c.getSource(), "Repair speed now " + Config.get().repairSpeed + "%");
@@ -68,7 +95,7 @@ public final class RepairCommand {
     static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> toggle(Kind k) {
         return Commands.literal(k.id)
             .executes(c -> say(c.getSource(), k.label + " repair is " + onOff(k.enabled())))
-            .then(Commands.argument("on", BoolArgumentType.bool()).executes(c -> {
+            .then(Commands.argument("on", bool()).executes(c -> {
                 boolean on = BoolArgumentType.getBool(c, "on");
                 k.set(on);
                 Config.save();

@@ -147,8 +147,29 @@
     "quick": {
       "jobs": [
         {
-          "mc": "26.3",
+          "mc": "26.4",
           "loader": "fabric",
+          "scenes": "all"
+        },
+        {
+          "mc": "26.4",
+          "loader": [
+            "neoforge",
+            "forge",
+            "quilt"
+          ],
+          "scenes": "smoke"
+        },
+        {
+          "mc": [
+            "1.21.1",
+            "1.20.1"
+          ],
+          "loader": [
+            "fabric",
+            "neoforge",
+            "forge"
+          ],
           "scenes": "smoke"
         }
       ]
