@@ -17,6 +17,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//? if <26.4
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -186,7 +187,11 @@ public final class Styles {
     }
 
     private static RenderType texture(Identifier tex, NativeImage img) {
+        //? if <26.4 {
         Minecraft.getInstance().getTextureManager().register(tex, new DynamicTexture(() -> "havingablast fx", img));
+        //?} else {
+        /*try (img) { Minecraft.getInstance().getTextureManager().registerProvider(tex, new net.minecraft.client.renderer.texture.ExternalTextureProvider(net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> "havingablast fx", img))); }
+        *///?}
         return RenderTypes.entityCutout(tex);
     }
 

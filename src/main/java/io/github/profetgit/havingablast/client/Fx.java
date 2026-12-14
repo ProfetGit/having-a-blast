@@ -27,6 +27,10 @@ final class Fx {
 
     static void plop(ClientLevel level, BlockState state, double x, double y, double z, float pitch) {
         level.playLocalSound(x, y, z, SoundEvents.CHICKEN_EGG, SoundSource.BLOCKS, 0.6f, pitch, false);
+        //? if <26.4 {
         level.playLocalSound(x, y, z, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.45f, 0.9f + pitch * 0.1f, false);
+        //?} else {
+        /*state.getSounds(level).breakSound().ifPresent(s -> level.playLocalSound(x, y, z, s.value(), SoundSource.BLOCKS, 0.45f, 0.9f + pitch * 0.1f, false));
+        *///?}
     }
 }

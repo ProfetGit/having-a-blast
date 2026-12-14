@@ -27,7 +27,11 @@ public final class RepairCommand {
         }
         var repair = Commands.literal("repair");
         for (Kind k : Kind.values()) repair.then(toggle(k));
+        //? if <26.4 {
         d.register(Commands.literal("havingablast").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        //?} else {
+        /*d.register(Commands.literal("havingablast").requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
+        *///?}
             .then(repair
                 .then(Commands.literal("delay")
                     .executes(c -> say(c.getSource(), "Repair starts " + Config.get().repairDelaySeconds + " s after a blast"))

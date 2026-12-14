@@ -6,6 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//? if <26.4
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -97,7 +98,11 @@ final class Shadows {
         try (java.io.InputStream in = Shadows.class.getResourceAsStream("/assets/havingablast/textures/fx/blob.png")) {
             if (in == null) throw new IllegalStateException("missing blob.png");
             com.mojang.blaze3d.platform.NativeImage img = com.mojang.blaze3d.platform.NativeImage.read(in);
+            //? if <26.4 {
             Minecraft.getInstance().getTextureManager().register(TEX, new DynamicTexture(() -> "havingablast fx", img));
+            //?} else {
+            /*try (img) { Minecraft.getInstance().getTextureManager().registerProvider(TEX, new net.minecraft.client.renderer.texture.ExternalTextureProvider(net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> "havingablast fx", img))); }
+            *///?}
             type = RenderTypes.entityShadow(TEX);
         } catch (Exception e) {
             failed = true;
