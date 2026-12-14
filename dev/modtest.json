@@ -30,6 +30,7 @@
   "scenes": [
     "tnt1",
     "fuse",
+    "fuse_fx",
     "tnt10",
     "tnt100",
     "tnt1000",

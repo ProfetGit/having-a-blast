@@ -33,6 +33,7 @@
     "client.ExplosionParticlesMixin",
     "client.LevelRendererMixin",
     "client.MinecraftMixin",
+    "client.ParticleEngineMixin",
     "client.PrimedTntMixin",
     "client.TntMinecartRendererMixin",
     "client.TntRendererMixin"

@@ -176,7 +176,7 @@ final class Scenes {
                 cmd(mc, io.github.profetgit.havingablast.dev.House.commands(-3, (int) Y - 1, 16).toArray(new String[0]));
                 camera(mc, X, Y + 1, Z + 1, 13);
             }
-            case "fuse" -> {
+            case "fuse", "fuse_fx" -> {
                 // a TNT block the player lights with flint and steel (full 80-tick fuse, vanilla's little leap), filmed
                 // close; the player stands behind the camera, within reach
                 String p = mc.player.getGameProfile().name();
@@ -263,9 +263,10 @@ final class Scenes {
                 if (t == 10) Director.record();
                 if (t == 20) cmd(mc, String.format(Locale.ROOT, "summon tnt %.1f %d %.1f {fuse:30}", X, (int) Y, Z));
             }
-            case "fuse" -> {
+            case "fuse", "fuse_fx" -> {
                 if (t == 10) Director.record();
                 if (t == 20) Director.use(mc, new net.minecraft.core.BlockPos(0, (int) Y, 16));
+                if (s.equals("fuse_fx")) emit(mc);
             }
             case "underwater" -> {
                 if (t == 10) Director.record();
@@ -288,6 +289,34 @@ final class Scenes {
                 if (t == 20) cmd(mc, String.format(Locale.ROOT, "summon tnt %.1f %d %.1f {fuse:30}", X, (int) Y, Z));
             }
         }
+    }
+
+    static int emitted;
+    static double emitError, emitTall;
+    static final java.util.Random EMIT = new java.util.Random(7);
+
+    /** Stands in for a particle mod (Subtle Effects): each tick, sparks over each lit TNT's top face and a flame above it. */
+    static void emit(Minecraft mc) {
+        for (var e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof net.minecraft.world.entity.item.PrimedTnt tnt)) continue;
+            spawn(mc, tnt, net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME, tnt.getRandomX(0.5), tnt.getY(1.0), tnt.getRandomZ(0.5));
+            spawn(mc, tnt, net.minecraft.core.particles.ParticleTypes.FLAME, tnt.getX(), tnt.getY(1.1), tnt.getZ());
+        }
+    }
+
+    /** Spawns one and measures how far it landed from that spot on the block as drawn. */
+    static void spawn(Minecraft mc, net.minecraft.world.entity.item.PrimedTnt tnt, net.minecraft.core.particles.SimpleParticleType type, double x, double y, double z) {
+        float[] p = io.github.profetgit.havingablast.client.Anticipation.drawn(tnt);
+        io.github.profetgit.havingablast.client.Anticipation.traced = null;
+        mc.level.addParticle(type, x, y, z, 0, 0, 0);
+        var made = io.github.profetgit.havingablast.client.Anticipation.traced;
+        if (p == null || made == null) return;
+        var box = made.getBoundingBox();
+        double ex = tnt.getX() + (x - tnt.getX()) * p[0], ey = tnt.getY() + p[2] + (y - tnt.getY()) * p[1], ez = tnt.getZ() + (z - tnt.getZ()) * p[0];
+        double dx = (box.minX + box.maxX) / 2 - ex, dy = box.minY - ey, dz = (box.minZ + box.maxZ) / 2 - ez;
+        emitted++;
+        emitError = Math.max(emitError, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        emitTall = Math.max(emitTall, p[2] + p[1]);
     }
 
     static int rebuiltAtStart, serverAtStart, unsentAtStart, noiseAt = -1, decorAtStart, decorKeptAtStart, decorBackAtStart;
@@ -318,13 +347,15 @@ final class Scenes {
         if (s.equals("ui")) return;
         if (s.equals("griefing_off")) cmd(mc, "gamerule mob_griefing true");
         if (s.equals("wither")) cmd(mc, "kill @e[type=wither]", "kill @e[type=wither_skull]");
-        if (s.equals("fuse") || s.equals("bed_nether") || s.equals("nether_tnt") || s.equals("end_tnt")) cmd(mc, "execute in minecraft:overworld run tp " + mc.player.getGameProfile().name() + " 0.5 " + (int) Y + " -12.5 0 0");
+        if (s.startsWith("fuse") || s.equals("bed_nether") || s.equals("nether_tnt") || s.equals("end_tnt")) cmd(mc, "execute in minecraft:overworld run tp " + mc.player.getGameProfile().name() + " 0.5 " + (int) Y + " -12.5 0 0");
         if (s.startsWith("repair") || NEW_SOURCES.contains(s)) {
             int n = io.github.profetgit.havingablast.client.Rebuild.rebuilt - rebuiltAtStart;
             Director.check("rebuild_animated", n > 0, n + " blocks flew back in (their updates held for the animation)");
             cmd(mc, "havingablast repair creeper false", "havingablast repair tnt false", "havingablast repair bed false", "havingablast repair anchor false",
                 "havingablast repair crystal false", "havingablast repair fireball false", "havingablast repair wither false", "havingablast repair delay 30");
         }
+        if (s.equals("fuse_fx")) Director.check("particles_on_top", emitted > 40 && emitError < 0.05, String.format(Locale.ROOT,
+            "%d particles, worst %.3f blocks off the drawn block (its top reached %.2f blocks)", emitted, emitError, emitTall));
         if (s.equals("repair")) {
             int d = io.github.profetgit.havingablast.client.Rebuild.decorPoofs - decorAtStart;
             int kept = io.github.profetgit.havingablast.repair.Decor.captured - decorKeptAtStart, back = io.github.profetgit.havingablast.repair.Decor.restored - decorBackAtStart;
@@ -343,7 +374,7 @@ final class Scenes {
         else Director.check("debris", captured > 0, captured + " blocks captured");
         // the mod's own render-thread time per frame, averaged over the recorded scene (budget: 0.5 ms for one TNT)
         double mean = modFrames == 0 ? 0 : modMicros / 1000.0 / modFrames;
-        double budget = s.equals("tnt1") || s.equals("fuse") || s.startsWith("creeper") || s.equals("house_tnt") ? 0.5 : s.equals("tnt1000") ? 4 : 2;
+        double budget = s.equals("tnt1") || s.startsWith("fuse") || s.startsWith("creeper") || s.equals("house_tnt") ? 0.5 : s.equals("tnt1000") ? 4 : 2;
         Director.check("frame_budget", mean < budget, String.format(Locale.ROOT, "mod %.3f ms per frame on average over %d frames (budget %.1f)", mean, modFrames, budget));
         long left = Blasts.liveCount();
         Director.check("none_left", left == 0 || s.equals("tnt1000"), left + " debris still live at the end of the scene");

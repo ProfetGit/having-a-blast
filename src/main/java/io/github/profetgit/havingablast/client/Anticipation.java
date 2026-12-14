@@ -2,7 +2,9 @@ package io.github.profetgit.havingablast.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.IdentityHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.item.PrimedTnt;
@@ -35,6 +37,7 @@ public final class Anticipation {
 
     /** A primed TNT as drawn this frame. */
     static final class Lit {
+        PrimedTnt tnt;
         double x, y, z, tx, ty, tz;
         float dx, dy, dz, dyPrev, partial, age, shown, fuse, raw, sinceLand, impact;
         boolean ground, tip, stale;
@@ -44,6 +47,10 @@ public final class Anticipation {
     /** This frame's primed TNT by entity (the sparklers) and by render state (what the renderer reads). */
     static final IdentityHashMap<Object, Lit> LIT = new IdentityHashMap<>(), BY_STATE = new IdentityHashMap<>();
     static Lit cur;
+    /** How each lit TNT was last drawn: width, height and hop, and its tick then. */
+    private static final IdentityHashMap<PrimedTnt, float[]> DRAWN = new IdentityHashMap<>();
+    /** Dev demo only: the particle created last, to check where it spawned. */
+    public static Particle traced;
     private static final Quaternionf Q = new Quaternionf();
     private static final Vector3f V = new Vector3f();
     private static final double[][] NONE = new double[0][];
@@ -60,6 +67,7 @@ public final class Anticipation {
         }
         Lit l = new Lit();
         TntMotion m = (TntMotion) e;
+        l.tnt = e;
         l.x = e.xo + (e.getX() - e.xo) * partial;
         l.y = e.yo + (e.getY() - e.yo) * partial;
         l.z = e.zo + (e.getZ() - e.zo) * partial;
@@ -140,6 +148,7 @@ public final class Anticipation {
     /** This frame's fuse tips for the sparklers (x, y, z, dx, dy, dz, age, fuse, seed); starts a fresh frame. */
     static double[][] drain() {
         cur = null;
+        if (!DRAWN.isEmpty()) DRAWN.keySet().removeIf(t -> t.isRemoved() || t.level() != Minecraft.getInstance().level);
         if (LIT.isEmpty()) {
             BY_STATE.clear();
             return NONE;
@@ -152,6 +161,33 @@ public final class Anticipation {
         LIT.clear();
         BY_STATE.clear();
         return n == out.length ? out : java.util.Arrays.copyOf(out, n);
+    }
+
+    /** The width, height, hop and tick this TNT was last drawn with (null: not posed). */
+    public static float[] drawn(PrimedTnt tnt) {
+        return DRAWN.get(tnt);
+    }
+
+    static void forget() {
+        DRAWN.clear();
+    }
+
+    /**
+     * Particles other mods spawn around a lit TNT aim at the plain block, not at the swollen one on screen: a position
+     * within an entity's own footprint, moved onto the drawn block (null: not on a posed TNT).
+     */
+    public static double[] onDrawn(double x, double y, double z) {
+        if (DRAWN.isEmpty()) return null;
+        for (var entry : DRAWN.entrySet()) {
+            PrimedTnt t = entry.getKey();
+            float[] p = entry.getValue();
+            double dx = x - t.getX(), dy = y - t.getY(), dz = z - t.getZ();
+            if (Math.abs(dx) > 0.55 || Math.abs(dz) > 0.55 || dy < -0.01 || dy > 1.25) continue;
+            // off screen for a while: the stored pose is old
+            if (t.isRemoved() || t.tickCount - p[3] > 4) continue;
+            return new double[] {t.getX() + dx * p[0], t.getY() + p[2] + dy * p[1], t.getZ() + dz * p[0]};
+        }
+        return null;
     }
 
     static float clamp01(float x) {
@@ -257,6 +293,7 @@ public final class Anticipation {
         l.ty = l.y + oy + V.y;
         l.tz = l.z + oz + V.z;
         l.tip = true;
+        if (l.tnt != null) DRAWN.put(l.tnt, new float[] {sxz, sy, oy, l.tnt.tickCount});
         if (TRACE) {
             System.out.println("[habpose] " + System.nanoTime() + " " + a + " " + f + " " + l.raw + " " + sy + " " + sxz + " " + (l.y + oy) + " " + ox + " " + rx);
         }

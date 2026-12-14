@@ -275,6 +275,7 @@ public final class Blasts {
             live.clear();
             Drops.clear();
             Boom.POOFS.clear();
+            Anticipation.forget();
             Compat.reset();
             Rebuild.tick(mc);
             return;
