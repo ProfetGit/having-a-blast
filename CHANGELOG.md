@@ -2,6 +2,9 @@
 
 ## 0.2.18 — 2026-12-14
 
+- Now also runs on Minecraft Java 26.4 (Fabric, Quilt, NeoForge and Forge).
+- Updated settings screen.
+
 - Fixed: with particle mods (Subtle Effects and similar), the sparks and flames of a lit TNT came from the plain block's place while ours was swelling and hopping. They now come from the top of the block as you see it.
 
 ## 0.2.17 — 2026-12-07
