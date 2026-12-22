@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.20 — 2026-12-22
+## 1.0.0 — 2026-12-22
 
 - Now also runs on Minecraft Java 26.4.1 (Fabric, NeoForge and Forge).
 - "Other explosions" repair now covers more modded blasts: rockets and grenades from Timeless and Classics Zero, and the holes Create Big Cannons shots punch through walls (their explosions were covered already).
