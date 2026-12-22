@@ -38,11 +38,12 @@ For operators, on a server with the mod:
 - Works with Sodium, Iris shaders and Mob Reactions.
 - With Explosive Enhancement installed, its fireball is used; the flying blocks and the repair still work.
 - With [Explosion Overhaul](https://www.curseforge.com/projects/1296203) (1.21.1 NeoForge, 1.20.1 Forge and Fabric), auto repair rebuilds its craters and the glass it shatters.
+- With **Create Big Cannons** and **Timeless and Classics Zero** (1.21.1 NeoForge, 1.20.1 Forge), turn on "Other explosions" and their blasts, and the holes cannon shots punch, are rebuilt too.
 - A client without the mod can join a server with it: blocks just come back without the animation. A client with the mod can join any server.
 
 ## Installation
 
-Put the jar for your loader in your `mods` folder: Fabric or Quilt, NeoForge or Forge, for Minecraft 26.1.2, 26.2, 26.3, 1.21.11, 1.21.1 or 1.20.1 (1.21.4 and 1.21.8 on Fabric or Quilt only). No other mods needed. To uninstall, remove the jar; blocks still waiting for repair then stay broken.
+Put the jar for your loader in your `mods` folder: Fabric or Quilt, NeoForge or Forge, for Minecraft 26.1.2, 26.2, 26.3, 26.4.1, 1.21.11, 1.21.1 or 1.20.1 (1.21.4 and 1.21.8 on Fabric or Quilt only). No other mods needed. To uninstall, remove the jar; blocks still waiting for repair then stay broken.
 
 ## Good to know
 
