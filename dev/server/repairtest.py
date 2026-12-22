@@ -25,7 +25,8 @@ import smoke  # noqa: E402
 ms = smoke.ms
 # The bed scenario force-loads fresh Nether chunks: under a busy machine their generation alone stalls the server for a
 # couple of seconds. The rebuild's own cost is measured separately (big_crater/server_cost).
-NOISE = [r"Can't keep up! Is the server overloaded"]
+# Forge 68 (26.4.1) ships no oshi provider: its own system report warns at every server start, before any mod loads
+NOISE = [r"Can't keep up! Is the server overloaded", r"SystemReport\]: Failed retrieving info for group (hardware|software)", r"No SystemInfoProvider found\. Add oshi-core"]
 SCENARIOS = "defaults_off,creeper,creeper_charged,tnt,minecart,only_own_toggle,other_sources,player_block,mixed_chain,big_crater,decor,crystal,fireball,bed,anchor,wither,other,other_off,other_entity,other_custom,shot,nested,restart_a"
 
 
