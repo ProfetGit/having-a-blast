@@ -73,15 +73,28 @@ public abstract class ServerExplosionMixin {
     @org.spongepowered.asm.mixin.Final
     private Explosion.BlockInteraction blockInteraction;
 
+    @org.spongepowered.asm.mixin.Unique
+    private boolean havingablast$begun;
+
     @Inject(method = "explode", at = @At("HEAD"))
     private void havingablast$begin(CallbackInfo ci) {
+        havingablast$open();
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private void havingablast$open() {
+        if (havingablast$begun) return;
         Explosion ex = (Explosion) (Object) this;
-        if (level instanceof ServerLevel sl) Repair.beginExplosion(sl, ex.getDirectSourceEntity(), ex.center(), blockInteraction.name().startsWith("DESTROY"));
+        if (!(level instanceof ServerLevel sl)) return;
+        havingablast$begun = true;
+        Repair.beginExplosion(sl, ex.getDirectSourceEntity(), ex.center(), blockInteraction.name().startsWith("DESTROY"));
     }
 
     @Inject(method = "finalizeExplosion", at = @At("HEAD"))
     private void havingablast$blocks(boolean particles, CallbackInfo ci) {
         if (!(level instanceof ServerLevel sl)) return;
+        // a mod's own explosion class (TACZ rockets) replaces explode(): its blast is recorded from here
+        havingablast$open();
         Repair.blockPass(level, true);
         io.github.profetgit.havingablast.dev.BlastCount.begin(sl, ((Explosion) (Object) this).center());
     }
@@ -91,6 +104,7 @@ public abstract class ServerExplosionMixin {
         if (!(level instanceof ServerLevel)) return;
         Repair.blockPass(level, false);
         io.github.profetgit.havingablast.dev.BlastCount.end();
+        havingablast$begun = false;
         Repair.endExplosion(level);
     }
 }

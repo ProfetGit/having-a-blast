@@ -11,7 +11,7 @@ import org.spongepowered.asm.service.MixinService;
 public final class CompatPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (!mixinClassName.contains(".common.Eo")) return true;
+        if (!mixinClassName.contains(".common.Eo") && !mixinClassName.contains(".common.Cbc")) return true;
         try {
             return MixinService.getService().getBytecodeProvider().getClassNode(targetClassName.replace('.', '/')) != null;
         } catch (Exception e) {

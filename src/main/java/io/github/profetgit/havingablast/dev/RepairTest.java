@@ -44,7 +44,7 @@ public final class RepairTest {
     }
 
     static final String[] ALL = {"defaults_off", "creeper", "creeper_charged", "tnt", "minecart", "only_own_toggle", "other_sources", "player_block", "mixed_chain", "big_crater", "decor",
-        "crystal", "fireball", "bed", "anchor", "wither", "other", "other_off", "other_entity", "nested", "restart_a"};
+        "crystal", "fireball", "bed", "anchor", "wither", "other", "other_off", "other_entity", "other_custom", "shot", "nested", "restart_a"};
     static final int Y = -60, DELAY = 2;
     static final List<String> queue = new ArrayList<>();
     static Scenario cur;
@@ -146,12 +146,12 @@ public final class RepairTest {
             if (name.equals("restart_b")) {
                 creeperOn = true;
             }
-            boolean single = List.of("crystal", "fireball", "bed", "anchor", "wither", "other", "other_entity", "nested").contains(name);
+            boolean single = List.of("crystal", "fireball", "bed", "anchor", "wither", "other", "other_entity", "other_custom", "shot", "cbc_shot", "cbc_shell", "tacz", "nested").contains(name);
             for (Kind k : Kind.values()) k.set(false);
             Config.get().creeperRepair = creeperOn && !single;
             if (name.equals("nested")) Config.get().creeperRepair = true;
             Config.get().tntRepair = tntOn;
-            if (single && !name.equals("nested")) Kind.valueOf((name.startsWith("other") ? "other" : name).toUpperCase(java.util.Locale.ROOT)).set(true);
+            if (single && !name.equals("nested")) Kind.valueOf((name.startsWith("other") || name.startsWith("cbc") || name.equals("tacz") || name.equals("shot") ? "other" : name).toUpperCase(java.util.Locale.ROOT)).set(true);
             Config.get().repairDelaySeconds = name.equals("big_crater") ? 8 : DELAY;
             c("forceload add " + (x - 16) + " " + (z - 16) + " " + (x + 24) + " " + (z + 24));
             System.out.println("[habtest] scenario " + name + " at " + x + " " + z + " (creeper repair " + creeperOn + ", tnt repair " + tntOn + ")");
@@ -376,6 +376,52 @@ public final class RepairTest {
                     net.minecraft.world.entity.Entity src = level.getEntities((net.minecraft.world.entity.Entity) null,
                         new AABB(x + 3, Y - 1, z - 2, x + 4, Y + 1, z - 1), e -> e instanceof net.minecraft.world.entity.decoration.ArmorStand).get(0);
                     level.explode(src, x + 3.5, Y, z - 1.5, 3f, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+                }
+                case "other_custom" -> {
+                    //? if <1.21.2 {
+                    /*// a mod's explosion class that replaces explode() and keeps finalizeExplosion(), like TACZ's rockets
+                    net.minecraft.world.level.Explosion ex = new net.minecraft.world.level.Explosion(level, null, x + 3.5, Y, z - 1.5, 3f, false,
+                        net.minecraft.world.level.Explosion.BlockInteraction.DESTROY) {
+                        @Override
+                        public void explode() {
+                            for (BlockPos p : BlockPos.betweenClosed(x + 1, Y - 1, z - 3, x + 5, Y + 2, z + 1)) getToBlow().add(p.immutable());
+                        }
+                    };
+                    ex.explode();
+                    ex.finalizeExplosion(true);
+                    *///?} else {
+                    level.explode(null, x + 3.5, Y, z - 1.5, 3f, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
+                    //?}
+                }
+                case "shot" -> {
+                    c(summon("armor_stand", x + 3.5, Y, z - 1.5, "{Marker:1b,Invisible:1b,NoGravity:1b}"));
+                    net.minecraft.world.entity.Entity ball = level.getEntities((net.minecraft.world.entity.Entity) null,
+                        new AABB(x + 3, Y - 1, z - 2, x + 4, Y + 1, z - 1), e -> e instanceof net.minecraft.world.entity.decoration.ArmorStand).get(0);
+                    // a cannonball flying through both walls of the house: one hit per block
+                    for (int dz = -1; dz <= 8; dz++) for (int dy = 0; dy <= 1; dy++) {
+                        BlockPos p = new BlockPos(x + 1, Y + dy, z + dz);
+                        if (level.getBlockState(p).isAir()) continue;
+                        Object hit = Repair.beginShot(ball);
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 11);
+                        Repair.endAftershock(hit);
+                    }
+                    ball.discard();
+                }
+                // not in the default list: these need the real mods (repairtest.py --mods)
+                case "cbc_shot" -> c(summon("createbigcannons:shot", x + 1.5, Y + 1.5, z - 5.5, "{ProjectileMass:12.0f,Motion:[0.0d,0.0d,4.0d]}"));
+                case "cbc_shell" -> c(summon("createbigcannons:he_shell", x + 3.5, Y + 0.5, z - 1.5, "{ProjectileMass:8.0f,Motion:[0.0d,0.0d,0.1d],ExplosionCountdown:1}"));
+                case "tacz" -> {
+                    c(summon("armor_stand", x + 3.5, Y, z - 1.5, "{Marker:1b,Invisible:1b,NoGravity:1b}"));
+                    net.minecraft.world.entity.Entity rocket = level.getEntities((net.minecraft.world.entity.Entity) null,
+                        new AABB(x + 3, Y - 1, z - 2, x + 4, Y + 1, z - 1), e -> e instanceof net.minecraft.world.entity.decoration.ArmorStand).get(0);
+                    try {
+                        for (java.lang.reflect.Method m : Class.forName("com.tacz.guns.util.ExplodeUtil").getMethods()) {
+                            if (m.getName().equals("createExplosion")) m.invoke(null, rocket, rocket, 20f, 3f, true, true, new net.minecraft.world.phys.Vec3(x + 3.5, Y, z - 1.5));
+                        }
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException(e);
+                    }
+                    rocket.discard();
                 }
                 case "nested" -> {
                     c(summon("creeper", x + 3.5, Y, z - 1.5, "{NoAI:1b,Silent:1b,Invulnerable:1b}"));

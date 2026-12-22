@@ -313,6 +313,18 @@ public final class Repair {
         if (r != null && r.wither && r.level == level) finish(r);
     }
 
+    /** A mod's projectile breaks blocks by hitting them ("other" kind). Returns the recording to close with endAftershock, or null. */
+    public static Object beginShot(Entity shot) {
+        if (restoring || !(shot.level() instanceof ServerLevel level) || CURRENT.get() != null || !Kind.OTHER.enabled()) return null;
+        Ledger l = Ledger.of(level);
+        if (l.pending() >= Config.get().maxPendingBlocks) return null;
+        Ledger.Group g = l.newGroup(Kind.OTHER, shot.getX(), shot.getY(), shot.getZ(), level.getGameTime() + Config.get().repairDelaySeconds * 20L);
+        Recording r = new Recording(level, l, g, null);
+        r.blockPass = true;
+        CURRENT.set(r);
+        return r;
+    }
+
     /**
      * Called while a blast runs by something that will break blocks for it ticks later. Returns what to hand to
      * beginLater then, or null if this blast doesn't repair.

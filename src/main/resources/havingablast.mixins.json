@@ -9,6 +9,7 @@
     "common.ArmorStandMixin",
     "common.BedBlockMixin",
     "common.BlockAttachedEntityMixin",
+    "common.CbcShotMixin",
     "common.CommandsMixin",
     "common.EoClusterMixin",
     "common.EoCraterMixin",

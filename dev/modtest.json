@@ -141,22 +141,41 @@
       "fabric,quilt,neoforge,forge",
       "-j",
       "2"
+    ],
+    "repair-current": [
+      "python3",
+      "dev/server/repairtest.py",
+      "--mc",
+      "26.3,1.21.1,1.20.1",
+      "--loader",
+      "fabric,quilt,neoforge,forge",
+      "-j",
+      "4"
+    ],
+    "repair-26.4.1": [
+      "python3",
+      "dev/server/repairtest.py",
+      "--mc",
+      "26.4.1",
+      "--loader",
+      "fabric,neoforge,forge",
+      "-j",
+      "3"
     ]
   },
   "tiers": {
     "quick": {
       "jobs": [
         {
-          "mc": "26.4",
+          "mc": "26.4.1",
           "loader": "fabric",
           "scenes": "all"
         },
         {
-          "mc": "26.4",
+          "mc": "26.4.1",
           "loader": [
             "neoforge",
-            "forge",
-            "quilt"
+            "forge"
           ],
           "scenes": "smoke"
         },
@@ -243,19 +262,28 @@
     },
     "release": {
       "commands": [
-        "repair-all",
-        "repair-26.1.2",
-        "server-smoke"
+        "repair-current",
+        "repair-26.4.1"
       ],
       "jobs": [
         {
           "mc": [
+            "26.4.1",
             "26.3",
-            "26.2",
-            "26.1.2"
+            "1.21.1",
+            "1.20.1"
+          ],
+          "loader": "fabric",
+          "scenes": "all"
+        },
+        {
+          "mc": [
+            "26.4.1",
+            "26.3",
+            "1.21.1",
+            "1.20.1"
           ],
           "loader": [
-            "fabric",
             "neoforge",
             "forge"
           ],
@@ -263,13 +291,11 @@
         },
         {
           "mc": [
-            "1.21.11",
-            "1.21.8",
-            "1.21.4",
+            "26.3",
             "1.21.1",
             "1.20.1"
           ],
-          "loader": "fabric",
+          "loader": "quilt",
           "scenes": "all"
         },
         {
@@ -279,32 +305,6 @@
           "addons": [
             "profile"
           ]
-        },
-        {
-          "mc": "26.1.2",
-          "loader": "quilt",
-          "scenes": "all"
-        },
-        {
-          "mc": "1.21.11",
-          "loader": [
-            "neoforge",
-            "forge",
-            "quilt"
-          ],
-          "scenes": "all"
-        },
-        {
-          "mc": [
-            "1.21.1",
-            "1.20.1"
-          ],
-          "loader": [
-            "neoforge",
-            "forge",
-            "quilt"
-          ],
-          "scenes": "all"
         }
       ]
     }
@@ -380,7 +380,10 @@
         "repair",
         "far",
         "window_noise"
-      ]
+      ],
+      "src/main/java/**/mixin/common/CbcShotMixin.java": [],
+      "src/main/java/**/CompatPlugin.java": [],
+      "src/main/resources/havingablast.mixins.json": []
     }
   }
 }
